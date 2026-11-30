@@ -2518,10 +2518,4 @@ This scales to any number of machines or containers. Update the central repo onc
 
 ## Development
 
-```sh
-git clone ...
-mise run install            # install dependencies and set up git hooks
-mise run dev -- --help      # run via tsx
-mise run test               # run tests
-mise run build              # compile to dist/
-```
+See [CONTRIBUTING.md](https://github.com/udondan/avanti/blob/main/CONTRIBUTING.md) for setup, tests and commit rules, and [SECURITY.md](https://github.com/udondan/avanti/blob/main/SECURITY.md) for how to report a vulnerability and what to keep in mind when you run avanti.
