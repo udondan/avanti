@@ -11,12 +11,18 @@ import {
 } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseDocument } from 'yaml';
 import { isWindows } from '../src/shell';
 
 const CLI = resolve(__dirname, '../src/cli.ts');
 const PROJECT_ROOT = resolve(__dirname, '..');
+
+// Keep the history of the CLI runs out of the real ~/.config/avanti.
+const HISTORY_DIR = mkdtempSync(join(tmpdir(), 'avanti-history-'));
+afterAll(() => {
+  rmSync(HISTORY_DIR, { recursive: true, force: true });
+});
 
 interface RunResult {
   stdout: string;
@@ -31,7 +37,7 @@ function runAvanti(configPath: string, workingDir: string): RunResult {
       {
         encoding: 'utf8',
         cwd: PROJECT_ROOT,
-        env: { ...process.env },
+        env: { ...process.env, AVANTI_HISTORY_DIR: HISTORY_DIR },
         stdio: ['pipe', 'pipe', 'pipe'],
       },
     );
@@ -503,7 +509,7 @@ files:
         {
           encoding: 'utf8',
           cwd: PROJECT_ROOT,
-          env: { ...process.env },
+          env: { ...process.env, AVANTI_HISTORY_DIR: HISTORY_DIR },
           timeout: 50_000,
         },
       );
@@ -2041,7 +2047,11 @@ files:
           workingDir,
           'diff',
         ],
-        { encoding: 'utf8', cwd: PROJECT_ROOT, env: { ...process.env } },
+        {
+          encoding: 'utf8',
+          cwd: PROJECT_ROOT,
+          env: { ...process.env, AVANTI_HISTORY_DIR: HISTORY_DIR },
+        },
       );
       return {
         stdout: result.stdout ?? '',
@@ -2083,7 +2093,11 @@ files:
       const result = spawnSync(
         'bunx',
         ['tsx', CLI, '-v', '--config', config, '--working-dir', tmpDir, 'diff'],
-        { encoding: 'utf8', cwd: PROJECT_ROOT, env: { ...process.env } },
+        {
+          encoding: 'utf8',
+          cwd: PROJECT_ROOT,
+          env: { ...process.env, AVANTI_HISTORY_DIR: HISTORY_DIR },
+        },
       );
 
       expect(result.stderr).toContain('[verbose]');
@@ -2200,7 +2214,12 @@ files:
           {
             encoding: 'utf8',
             cwd: PROJECT_ROOT,
-            env: { ...process.env, HOME: fakeHome, USERPROFILE: fakeHome },
+            env: {
+              ...process.env,
+              AVANTI_HISTORY_DIR: HISTORY_DIR,
+              HOME: fakeHome,
+              USERPROFILE: fakeHome,
+            },
             stdio: ['pipe', 'pipe', 'pipe'],
           },
         );

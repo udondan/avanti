@@ -8,11 +8,17 @@ import {
 } from 'fs';
 import { tmpdir } from 'os';
 import { delimiter, join, resolve } from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fetchVault } from '../src/sources/vault';
 
 const CLI = resolve(__dirname, '../src/cli.ts');
 const PROJECT_ROOT = resolve(__dirname, '..');
+
+// Keep the history of the CLI runs out of the real ~/.config/avanti.
+const HISTORY_DIR = mkdtempSync(join(tmpdir(), 'avanti-history-'));
+afterAll(() => {
+  rmSync(HISTORY_DIR, { recursive: true, force: true });
+});
 
 const hasVaultCreds =
   !!process.env.VAULT_ADDR?.trim() && !!process.env.VAULT_TOKEN?.trim();
@@ -30,7 +36,7 @@ function runAvanti(configPath: string, workingDir: string): RunResult {
       {
         encoding: 'utf8',
         cwd: PROJECT_ROOT,
-        env: { ...process.env },
+        env: { ...process.env, AVANTI_HISTORY_DIR: HISTORY_DIR },
         stdio: ['pipe', 'pipe', 'pipe'],
       },
     );
