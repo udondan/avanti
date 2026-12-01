@@ -392,7 +392,7 @@ describe('fetchSource — per-source-type labels, cache keys and dispatch', () =
       { exec: 'echo $v', sha: 'abc' },
       'exec:echo $v',
       'exec:echo X',
-      () => expect(fetchExec).toHaveBeenCalledWith("echo 'X'"),
+      () => expect(fetchExec).toHaveBeenCalledWith("echo 'X'", 'echo $v'),
     ],
     [
       'aws_s3',
