@@ -25,14 +25,11 @@ async function makeTarGz(files: Record<string, string>): Promise<Buffer> {
       fs.writeFileSync(filePath, content);
       names.push(name);
     }
-    const chunks: Buffer[] = [];
-    await new Promise<void>((resolve, reject) => {
-      tarCreate({ gzip: true, cwd: tmpDir, portable: true }, names)
-        .on('data', (chunk: Buffer) => chunks.push(chunk))
-        .on('end', resolve)
-        .on('error', reject);
-    });
-    return Buffer.concat(chunks);
+    const stream = tarCreate(
+      { gzip: true, cwd: tmpDir, portable: true },
+      names,
+    );
+    return Buffer.from(await new Response(stream).arrayBuffer());
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -48,14 +45,11 @@ async function makeTar(files: Record<string, string>): Promise<Buffer> {
       fs.writeFileSync(filePath, content);
       names.push(name);
     }
-    const chunks: Buffer[] = [];
-    await new Promise<void>((resolve, reject) => {
-      tarCreate({ gzip: false, cwd: tmpDir, portable: true }, names)
-        .on('data', (chunk: Buffer) => chunks.push(chunk))
-        .on('end', resolve)
-        .on('error', reject);
-    });
-    return Buffer.concat(chunks);
+    const stream = tarCreate(
+      { gzip: false, cwd: tmpDir, portable: true },
+      names,
+    );
+    return Buffer.from(await new Response(stream).arrayBuffer());
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

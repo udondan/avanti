@@ -1,6 +1,5 @@
 import * as path from 'path';
-import { Readable } from 'stream';
-import { Parser, ReadEntry } from 'tar';
+import { entries } from 'tar';
 import unzipper from 'unzipper';
 
 export type ArchiveFormat = 'zip' | 'tar' | 'tar.gz' | 'tar.bz2' | 'tar.xz';
@@ -54,52 +53,23 @@ async function extractZip(buffer: Buffer): Promise<Map<string, Buffer>> {
 
 async function extractTar(buffer: Buffer): Promise<Map<string, Buffer>> {
   const files = new Map<string, Buffer>();
-  await new Promise<void>((resolve, reject) => {
-    const parser = new Parser();
-    parser.on('entry', (entry: ReadEntry) => {
-      if (
-        entry.type !== 'File' &&
-        entry.type !== 'OldFile' &&
-        entry.type !== 'ContiguousFile'
-      ) {
-        entry.resume();
-        return;
-      }
-      let normalized: string | null;
-      try {
-        normalized = normalizePath(entry.path);
-      } catch (err) {
-        // normalizePath only ever throws Error instances.
-        const error = err as Error;
-        reject(error);
-        entry.resume();
-        return;
-      }
-      if (normalized === null) {
-        entry.resume();
-        return;
-      }
-      const key = normalized;
-      const originalPath = entry.path;
-      const chunks: Buffer[] = [];
-      entry.on('data', (chunk: Buffer) => chunks.push(chunk));
-      entry.on('end', () => {
-        if (files.has(key)) {
-          reject(
-            new Error(
-              `Archive contains duplicate path "${key}" (original entry: "${originalPath}")`,
-            ),
-          );
-          return;
-        }
-        files.set(key, Buffer.concat(chunks));
-      });
-      entry.on('error', reject);
-    });
-    parser.on('finish', resolve);
-    parser.on('error', reject);
-    Readable.from([buffer]).pipe(parser);
-  });
+  for await (const entry of entries(buffer)) {
+    if (
+      entry.type !== 'File' &&
+      entry.type !== 'OldFile' &&
+      entry.type !== 'ContiguousFile'
+    ) {
+      continue;
+    }
+    const normalized = normalizePath(entry.path);
+    if (normalized === null) continue;
+    if (files.has(normalized)) {
+      throw new Error(
+        `Archive contains duplicate path "${normalized}" (original entry: "${entry.path}")`,
+      );
+    }
+    files.set(normalized, Buffer.from(await entry.bytes()));
+  }
   return files;
 }
 
