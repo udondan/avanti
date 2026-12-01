@@ -10,19 +10,34 @@ import {
   SudoWriteTarget,
 } from '../src/writer';
 
-// This test only runs when AVANTI_SUDO_TEST_DIR is set to a root-owned directory.
-// In CI the directory is /usr/local/avanti-sudo-test (created by the workflow step).
-// Locally: sudo mkdir -p /usr/local/avanti-sudo-test && sudo chmod 700 /usr/local/avanti-sudo-test
-//           AVANTI_SUDO_TEST_DIR=/usr/local/avanti-sudo-test bun test test/privileged-worker.sudo-integration.test.ts
+// These tests run only when both variables are set (and never on Windows):
+// - AVANTI_SUDO_TEST_DIR: a root-owned directory with mode 0700
+// - AVANTI_SUDO_CALL_LOG: a log file that a `sudo` wrapper early in PATH
+//   appends one line per call to ("sudo: <args>") before running the real
+//   sudo. The tests read it to count the sudo calls.
+// In CI, the step "Set up sudo integration test environment" of
+// .github/workflows/test.yml creates both under ${{ runner.temp }}
+// (avanti-sudo-test and sudo-call-log.txt) and puts the wrapper in PATH.
+// Locally, with passwordless sudo:
+//   sudo mkdir -p /tmp/avanti-sudo-test && sudo chmod 700 /tmp/avanti-sudo-test
+//   mkdir -p /tmp/sudo-bin
+//   printf '#!/bin/sh\necho "sudo: $*" >> "$AVANTI_SUDO_CALL_LOG"\nexec %s "$@"\n' "$(command -v sudo)" > /tmp/sudo-bin/sudo
+//   chmod +x /tmp/sudo-bin/sudo
+//   PATH="/tmp/sudo-bin:$PATH" AVANTI_SUDO_TEST_DIR=/tmp/avanti-sudo-test \
+//     AVANTI_SUDO_CALL_LOG=/tmp/sudo-call-log.txt \
+//     mise exec -- bunx vitest run test/privileged-worker.sudo-integration.test.ts
 const sudoTestDir = process.env.AVANTI_SUDO_TEST_DIR ?? '';
 const sudoCallLog = process.env.AVANTI_SUDO_CALL_LOG;
 
 // Named-user sudo integration: AVANTI_SUDO_NAMED_USER is a non-root Unix user
-// that NOPASSWD sudo is granted for in CI (e.g. "www-data" on Ubuntu runners).
+// that the test runner can run sudo -u for without a password.
 // AVANTI_SUDO_NAMED_USER_DIR must be a directory writable by that user and
 // readable by the test runner (so assertions can read the output files).
-// In CI: sudo useradd -m testwriter && sudo -u testwriter mkdir /tmp/avanti-named-test
-//         AVANTI_SUDO_NAMED_USER=testwriter AVANTI_SUDO_NAMED_USER_DIR=/tmp/avanti-named-test
+// These tests also need AVANTI_SUDO_CALL_LOG. In CI (same workflow step):
+//   sudo useradd -m testwriter
+//   dir=$(mktemp -d /tmp/avanti-named-XXXXXX)
+//   sudo chown testwriter:testwriter "$dir" && sudo chmod 755 "$dir"
+//   AVANTI_SUDO_NAMED_USER=testwriter AVANTI_SUDO_NAMED_USER_DIR="$dir"
 const sudoNamedUser = process.env.AVANTI_SUDO_NAMED_USER ?? '';
 const sudoNamedUserDir = process.env.AVANTI_SUDO_NAMED_USER_DIR ?? '';
 
