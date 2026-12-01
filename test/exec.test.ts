@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchExec } from '../src/sources/exec';
 import * as logger from '../src/logger';
+import { getShellArgs } from '../src/shell';
 
 vi.mock('child_process', () => ({
   spawnSync: vi.fn(),
@@ -55,7 +56,8 @@ describe('fetchExec', () => {
 
     expect(spy).toHaveBeenCalledWith('exec: curl -H "token $env:TOKEN"');
     expect(spy.mock.calls.flat().join('\n')).not.toContain('s3cr3t');
-    expect(mockSpawnSync.mock.calls[0][1].join(' ')).toContain('s3cr3t');
+    const { shell, args } = getShellArgs("curl -H 'token s3cr3t'");
+    expect(mockSpawnSync).toHaveBeenCalledWith(shell, args, expect.any(Object));
   });
 
   it('logs the command itself when no display command is given', () => {
