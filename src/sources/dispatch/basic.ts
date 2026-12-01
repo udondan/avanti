@@ -106,7 +106,7 @@ export const BASIC_DESCRIPTORS: DescriptorMap<
     expectedSha: shaOf,
     fetch: (src, { vars }) => ({
       files: new Map([
-        ['output', fetchExec(resolveVarsShellSafe(src.exec, vars))],
+        ['output', fetchExec(resolveVarsShellSafe(src.exec, vars), src.exec)],
       ]),
     }),
   },

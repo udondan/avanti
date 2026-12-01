@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { fetchExec } from '../src/sources/exec';
+import * as logger from '../src/logger';
+import { getShellArgs } from '../src/shell';
 
 vi.mock('child_process', () => ({
   spawnSync: vi.fn(),
@@ -46,6 +48,27 @@ afterEach(() => {
 });
 
 describe('fetchExec', () => {
+  it('logs the display command instead of the resolved command', () => {
+    const spy = vi.spyOn(logger, 'verbose').mockImplementation(() => {});
+    mockSpawnSync.mockReturnValue(makeSpawnResult({ stdout: 'ok' }));
+
+    fetchExec("curl -H 'token s3cr3t'", 'curl -H "token $env:TOKEN"');
+
+    expect(spy).toHaveBeenCalledWith('exec: curl -H "token $env:TOKEN"');
+    expect(spy.mock.calls.flat().join('\n')).not.toContain('s3cr3t');
+    const { shell, args } = getShellArgs("curl -H 'token s3cr3t'");
+    expect(mockSpawnSync).toHaveBeenCalledWith(shell, args, expect.any(Object));
+  });
+
+  it('logs the command itself when no display command is given', () => {
+    const spy = vi.spyOn(logger, 'verbose').mockImplementation(() => {});
+    mockSpawnSync.mockReturnValue(makeSpawnResult({ stdout: 'ok' }));
+
+    fetchExec('echo hi');
+
+    expect(spy).toHaveBeenCalledWith('exec: echo hi');
+  });
+
   it('returns stdout as a Buffer on success', () => {
     mockSpawnSync.mockReturnValue(makeSpawnResult({ stdout: 'hello world' }));
 

@@ -2,8 +2,17 @@ import { spawnSync } from 'child_process';
 import { getShellArgs } from '../shell';
 import { verbose } from '../logger';
 
-export function fetchExec(command: string): Buffer {
-  verbose(`exec: ${command}`);
+/**
+ * Runs `command` through the platform shell and returns its stdout.
+ * `displayCommand` is what verbose output shows; callers pass the command
+ * before variable substitution so resolved values (tokens from `$env:`,
+ * secrets from variables) do not end up in logs.
+ */
+export function fetchExec(
+  command: string,
+  displayCommand: string = command,
+): Buffer {
+  verbose(`exec: ${displayCommand}`);
   const { shell, args } = getShellArgs(command);
   const result = spawnSync(shell, args, {
     encoding: 'buffer',
