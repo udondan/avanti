@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.7](https://github.com/udondan/avanti/compare/v0.29.6...v0.29.7) (2026-12-01)
+
+
+### Bug Fixes
+
+* hide resolved variables of exec commands in verbose output ([#630](https://github.com/udondan/avanti/issues/630)) ([bae36c9](https://github.com/udondan/avanti/commit/bae36c9dc5d264def99f2f430192f6e455ba64f3))
+* write history files with private permissions ([#631](https://github.com/udondan/avanti/issues/631)) ([e4b6c75](https://github.com/udondan/avanti/commit/e4b6c758f7e99f4f3b6308684443c5455102d386))
+
+
+### Dependencies
+
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1179.0 ([#623](https://github.com/udondan/avanti/issues/623)) ([7ab86e2](https://github.com/udondan/avanti/commit/7ab86e2d315a75db646693b5f43fed84a3a2167b))
+* **deps:** update dependency tar to v8 ([#625](https://github.com/udondan/avanti/issues/625)) ([01495b9](https://github.com/udondan/avanti/commit/01495b96845c6d5b68ce47eb7c44c23490faa602))
+
 ## [0.29.6](https://github.com/udondan/avanti/compare/v0.29.5...v0.29.6) (2026-11-30)
 
 
