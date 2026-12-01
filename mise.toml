@@ -23,7 +23,7 @@ description = "Compile TypeScript to dist/"
 run = "bun run build"
 
 [tasks.dev]
-description = "Watch mode — recompile on changes"
+description = "Run the CLI from source"
 run = "bun run dev"
 
 [tasks.test]
