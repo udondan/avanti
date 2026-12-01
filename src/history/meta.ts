@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { readJsonFile } from './storage';
+import { makePrivateDir, readJsonFile, writePrivateFile } from './storage';
 import type { FileHistoryMeta } from './types';
 
 /** Inputs for capturing a file's pre-avanti content as `v0`. */
@@ -70,7 +70,7 @@ function recoverFromCaptureError(
     throw err;
   }
   if (input.v0Override !== undefined) {
-    fs.writeFileSync(path.join(input.fileDir, 'v0'), input.v0Override);
+    writePrivateFile(path.join(input.fileDir, 'v0'), input.v0Override);
     if (input.v0IsSymlinkOverride) state.v0IsSymlink = true;
   } else if (code === 'ENOENT') {
     // Dangling symlink: lstatSync saw the symlink but readFileSync
@@ -97,7 +97,7 @@ function captureOriginal(input: OriginalCaptureInput): OriginalState {
       return state;
     }
     state.v0IsSymlink = original.isSymlink;
-    fs.writeFileSync(path.join(input.fileDir, 'v0'), original.content);
+    writePrivateFile(path.join(input.fileDir, 'v0'), original.content);
   } catch (err) {
     recoverFromCaptureError(err, input, state);
   }
@@ -153,10 +153,10 @@ export function createMinimalMeta(
   slug: string,
   targetPath: string,
 ): FileHistoryMeta {
-  fs.mkdirSync(fileDir, { recursive: true });
+  makePrivateDir(fileDir);
   const existedBeforeAvanti = fs.existsSync(targetPath);
   if (existedBeforeAvanti) {
-    fs.writeFileSync(path.join(fileDir, 'v0'), fs.readFileSync(targetPath));
+    writePrivateFile(path.join(fileDir, 'v0'), fs.readFileSync(targetPath));
   }
   return {
     absolutePath: targetPath,

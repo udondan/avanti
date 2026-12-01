@@ -3,12 +3,16 @@ import * as path from 'path';
 import { createMinimalMeta, loadMetaForStaging } from './meta';
 import { buildVersionList, parsePullLog, snapshotAtPull } from './pulls';
 import {
+  appendPrivateFile,
   defaultBaseDir,
+  makePrivateDir,
   normalizeDir,
   readJsonFile,
+  restrictDir,
   sha256,
   uuid,
   writeJsonFile,
+  writePrivateFile,
 } from './storage';
 import type {
   FileAtPull,
@@ -53,7 +57,8 @@ export class HistoryManager {
 
   ensureStorageDir(): boolean {
     try {
-      fs.mkdirSync(this.filesDir, { recursive: true });
+      makePrivateDir(this.filesDir);
+      restrictDir(this.projectDir);
       const metaPath = path.join(this.projectDir, 'meta.json');
       if (!fs.existsSync(metaPath)) {
         writeJsonFile(metaPath, {
@@ -85,7 +90,7 @@ export class HistoryManager {
       options;
     const slug = sha256(targetPath);
     const fileDir = path.join(this.filesDir, slug);
-    fs.mkdirSync(fileDir, { recursive: true });
+    makePrivateDir(fileDir);
 
     const metaPath = path.join(fileDir, 'meta.json');
     const { meta, isFirstSeen, isSymlinkChanged } = loadMetaForStaging(
@@ -102,7 +107,7 @@ export class HistoryManager {
     );
 
     const nextVersion = meta.currentVersion + 1;
-    fs.writeFileSync(path.join(fileDir, `v${nextVersion}`), newContent);
+    writePrivateFile(path.join(fileDir, `v${nextVersion}`), newContent);
 
     if (isFirstSeen) {
       writeJsonFile(metaPath, meta);
@@ -147,7 +152,7 @@ export class HistoryManager {
       configFile,
       files: fileRefs,
     };
-    fs.appendFileSync(this.pullsLogPath, JSON.stringify(entry) + '\n', 'utf8');
+    appendPrivateFile(this.pullsLogPath, JSON.stringify(entry) + '\n');
     this.pullsCache = null;
   }
 
