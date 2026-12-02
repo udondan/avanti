@@ -8,4 +8,5 @@ rules:
         'actions/*': ref-pin
         'github/*': ref-pin
         'udondan/boarding-gate/*': ref-pin
+        'udondan/codex-review-gate': ref-pin
         '*': hash-pin
