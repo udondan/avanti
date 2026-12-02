@@ -1,7 +1,7 @@
 # Avanti!
 
 [![npm](https://img.shields.io/npm/v/@udondan/avanti)](https://www.npmjs.com/package/@udondan/avanti)
-[![CI](https://github.com/udondan/avanti/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/udondan/avanti/actions/workflows/test.yml)
+[![Test](https://github.com/udondan/avanti/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/udondan/avanti/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/udondan/avanti/graph/badge.svg)](https://codecov.io/gh/udondan/avanti)
 [![Maintainability](https://qlty.sh/gh/udondan/projects/avanti/maintainability.svg)](https://qlty.sh/gh/udondan/projects/avanti)
 [![License](https://img.shields.io/github/license/udondan/avanti)](https://github.com/udondan/avanti/blob/main/LICENSE)
