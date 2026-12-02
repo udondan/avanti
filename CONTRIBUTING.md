@@ -54,6 +54,8 @@ The Test workflow runs one run at a time: the `Queue` job (boarding-gate) makes 
 
 On pull requests, the `changes` job decides whether `test` and `integration-tests-vault` run at all. When the code or the build starts to depend on another file, add it to that filter in `.github/workflows/test.yml`, or the tests are skipped.
 
+CodeQL (`.github/workflows/codeql.yml`) runs from the Test workflow, one analysis per language, each only when its `codeql-<language>` filter matches. The `required` job covers it: a skipped analysis passes, and an analysis fails on an alert of severity `error` or of security severity high or above.
+
 ## Documentation
 
 `README.md` describes every command, config field, source type and variable. Keep it in step with the code. Fields that the parser derives, like `target` from the map key of `files:`, are not part of the YAML schema and must not appear in the README or its examples.
