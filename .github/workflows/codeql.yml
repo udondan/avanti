@@ -16,7 +16,7 @@ on:
         default: true
   # Weekly, for queries that were added since main last changed.
   schedule:
-    - cron: '23 4 * * 1'
+    - cron: 23 4 * * 1
 
 permissions: {}
 
