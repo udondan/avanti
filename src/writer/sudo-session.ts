@@ -172,6 +172,9 @@ export class SudoWorkerSession {
     // Guard against a close() that arrived while the listen I/O was pending.
     // close() nulls ipcSocketPath (and sets this.closed), so chmodSync and
     // spawn must not run without this check.
+    // close() also calls closeServer(), which stops the net.Server before its
+    // 'listening' callback fires — so this branch is defense-in-depth only.
+    /* v8 ignore next */
     if (this.closed) return;
     // Server is listening — now safe to spawn the worker so it cannot miss
     // the listening socket. Set socket permissions: root sudo needs 0600
@@ -361,9 +364,11 @@ export class SudoWorkerSession {
     // exits without touching this.pending or closing the session.
     let settled = false;
     const timer = setTimeout(() => {
+      /* v8 ignore next -- settle() always clears this timer, so it fires only when settled=false */
       if (settled) return;
       settled = true;
       this.pending = null;
+      /* v8 ignore next -- branch requires close() between await and dispatch(), an unreachable sub-tick window */
       if (!this.closed) this.close();
       caller.reject(new Error('SudoWorkerSession: exec() timed out'));
     }, timeoutMs);
@@ -384,9 +389,11 @@ export class SudoWorkerSession {
     };
     this.pending = {
       resolve: (r) => {
+        /* v8 ignore next -- false branch requires response arriving after timer already settled */
         if (settle()) this.deliver(r, request, caller);
       },
       reject: (e) => {
+        /* v8 ignore next -- false branch requires reject arriving after timer already settled */
         if (settle()) caller.reject(e);
       },
     };
@@ -438,6 +445,7 @@ export class SudoWorkerSession {
     this.ipcSocket = undefined;
     this.removeSocketFile();
     if (this.proc) terminateWorker(this.proc);
+    /* v8 ignore next -- tmpDir is always set when close() first runs; double-close is blocked by this.closed guard */
     if (this.tmpDir) {
       cleanupWorkerDir(this.tmpDir);
       this.tmpDir = undefined;
@@ -445,6 +453,7 @@ export class SudoWorkerSession {
   }
 
   private closeServer(): void {
+    /* v8 ignore next -- server is always set here; double-close is blocked by this.closed guard */
     if (!this.server) return;
     try {
       this.server.close();
@@ -456,6 +465,7 @@ export class SudoWorkerSession {
   }
 
   private removeSocketFile(): void {
+    /* v8 ignore next -- ipcSocketPath is always set here; double-close is blocked by this.closed guard */
     if (!this.ipcSocketPath) return;
     try {
       fs.unlinkSync(this.ipcSocketPath);

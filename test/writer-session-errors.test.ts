@@ -482,4 +482,47 @@ describe.skipIf(isWindows)('SudoWorkerSession — request delivery', () => {
     await expect(session.exec(ops(1))).rejects.toThrow('ERR_STREAM_DESTROYED');
     expect(activeSudoSessions.has(session)).toBe(false);
   });
+
+  it('timeout is a no-op when exec() already settled via a successful response', async () => {
+    // The timer fires AFTER the response has already settled the exec():
+    // the timer's `if (settled) return` guard runs but does nothing.
+    const { session, client, requests } = await connectedSession();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const pending = session.exec(ops(1), false, 1_000);
+    await requests();
+    // Response arrives before the timeout — settles the exec().
+    respond(client, [{ ok: true }]);
+    await expect(pending).resolves.toEqual([{ ok: true }]);
+    // Advancing past the timeout fires the timer; it sees settled=true and returns.
+    await vi.advanceTimersByTimeAsync(1_000);
+    // Session is still usable.
+    expect(activeSudoSessions.has(session)).toBe(true);
+  });
+
+  it('write-callback error is a no-op when the timeout already settled exec()', async () => {
+    // fail() is called from the write callback, but by that point the timeout
+    // has already fired and settled the exec(): fail's settle() returns false.
+    const { session } = await connectedSession();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let writeCb: ((err?: Error | null) => void) | undefined;
+    vi.spyOn(net.Socket.prototype, 'write').mockImplementationOnce(
+      (_chunk: unknown, cb?: unknown) => {
+        // Capture the callback but don't call it yet.
+        writeCb = cb as (err?: Error | null) => void;
+        return false;
+      },
+    );
+    const pending = session.exec(ops(1), false, 1_000);
+    // Let the timeout fire first (write callback not yet called).
+    const rejection = expect(pending).rejects.toThrow(
+      'SudoWorkerSession: exec() timed out',
+    );
+    await vi.advanceTimersByTimeAsync(1_000);
+    await rejection;
+    // Now call the write callback with an error — after timeout already settled.
+    // fail() calls settle(), which returns false (already settled), so it returns
+    // early without rejecting the caller again.
+    writeCb!(new Error('late write error'));
+    expect(activeSudoSessions.has(session)).toBe(false);
+  });
 });
