@@ -14,8 +14,8 @@ coverage:
   status:
     project:
       default:
-        # The coverage of the whole project must stay at 99 % or more.
-        target: 99%
+        # The coverage of the whole project must stay at 100 %.
+        target: 100%
     patch:
       default:
         # Every line a pull request changes must be tested.

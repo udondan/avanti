@@ -25,10 +25,12 @@ let _cachedWorkerPath: string | undefined;
 function resolveWorkerPath(): string {
   if (_cachedWorkerPath !== undefined) return _cachedWorkerPath;
   const fromSource = __filename.endsWith('.ts');
+  /* v8 ignore next 3 -- compiled-dist path; tests always run as .ts via tsx */
   const workerPath = fromSource
     ? path.resolve(__dirname, '..', '..', 'dist', WORKER_ENTRY)
     : path.join(__dirname, '..', WORKER_ENTRY);
   if (!fs.existsSync(workerPath)) {
+    /* v8 ignore next 3 -- hint only shown when running from source */
     throw new Error(
       `privileged worker not found at ${workerPath}` +
         (fromSource ? '; run `mise run build` first' : ''),
