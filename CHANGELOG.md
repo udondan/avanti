@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.29.8](https://github.com/udondan/avanti/compare/v0.29.7...v0.29.8) (2026-12-05)
+
+
+### Dependencies
+
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1180.0 ([#645](https://github.com/udondan/avanti/issues/645)) ([b9f845a](https://github.com/udondan/avanti/commit/b9f845aa745552d68e4a9a37ce5ad0eea8cc4017))
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1181.0 ([#650](https://github.com/udondan/avanti/issues/650)) ([14509f8](https://github.com/udondan/avanti/commit/14509f87859834cf60342105f6dc33dc3e5f37ba))
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1182.0 ([#656](https://github.com/udondan/avanti/issues/656)) ([59887fc](https://github.com/udondan/avanti/commit/59887fc1e88fdcfb52ff61b91f6630f3f27b4fda))
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1183.0 ([#657](https://github.com/udondan/avanti/issues/657)) ([a5702cc](https://github.com/udondan/avanti/commit/a5702cce6642e6cec353f4efc5befc5e14826679))
+* **deps:** update dependency eta to v4.6.1 ([#655](https://github.com/udondan/avanti/issues/655)) ([c9952a3](https://github.com/udondan/avanti/commit/c9952a3690787dff86d454930be748980463cc24))
+* **deps:** update dependency liquidjs to v10.31.0 ([#651](https://github.com/udondan/avanti/issues/651)) ([e808aee](https://github.com/udondan/avanti/commit/e808aeefe0f09bb8dcb9fa45f500399a81ec9270))
+* **deps:** update dependency tar to v8.0.3 ([#649](https://github.com/udondan/avanti/issues/649)) ([39b5349](https://github.com/udondan/avanti/commit/39b5349bd07e85121ac6852168535cbd70456202))
+* **deps:** update dependency tar to v8.0.4 ([#653](https://github.com/udondan/avanti/issues/653)) ([c4e81f0](https://github.com/udondan/avanti/commit/c4e81f041d8c335984a069efeca039488a464b48))
+* **deps:** update dependency tar to v8.0.5 ([#659](https://github.com/udondan/avanti/issues/659)) ([56d409b](https://github.com/udondan/avanti/commit/56d409b9b4fdc59da4559df9394c9fadfd045264))
+
 ## [0.29.7](https://github.com/udondan/avanti/compare/v0.29.6...v0.29.7) (2026-12-01)
 
 
