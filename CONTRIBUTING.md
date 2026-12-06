@@ -23,7 +23,7 @@ mise run test:coverage  # all tests with coverage
 
 - pre-commit: the fast checks of CI, which are `typecheck`, `lint` and `format:check` (Prettier also checks Markdown files), `qlty check --all` with the plugins of `.qlty/qlty.toml`, and the qlty smells that are new against `origin/main`. When the commit changes `.github/` or `mise.toml`, also actionlint (with shellcheck) and zizmor in the versions of `mise.toml`, like CI. Tests and coverage are not part of it; run `mise run test`.
 
-Do not set a repository-local `core.hooksPath`: it switches off the global hooks. If you used the former setup (`mise run install-hooks`), run `git config --unset core.hooksPath` once.
+Git runs the hooks of `<git-common-dir>/hooks` only when no `core.hooksPath` is set. If you have a global `core.hooksPath`, its hooks must call the ones in that directory, otherwise the links stay unused. Do not set a repository-local `core.hooksPath`: it switches off the global hooks. If you used the former setup (`mise run install-hooks`), run `git config --unset core.hooksPath` once.
 
 The qlty checks can also be run by hand:
 
