@@ -11,12 +11,21 @@ zizmor = "1.33.1"
 
 [tasks.install]
 description = "Install dependencies"
-run = ["bun install", "mise run install-hooks"]
+run = "bun install"
 
-[tasks."install-hooks"]
-description = "Point git at the tracked hooks/ directory"
-# A relative hooksPath resolves against each working tree's root, so this also works in worktrees.
-run = "git config core.hooksPath hooks"
+[tasks.hooks]
+description = "Install the git hooks from .githooks as symlinks"
+# The hooks directory is shared by all worktrees; the links point to the main
+# checkout's copies of the scripts.
+run = """
+hooks="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
+mkdir -p "$hooks"
+for hook in .githooks/*; do
+  name="$(basename "$hook")"
+  ln -sf "../../.githooks/$name" "$hooks/$name"
+  echo "installed $hooks/$name"
+done
+"""
 
 [tasks.build]
 description = "Compile TypeScript to dist/"

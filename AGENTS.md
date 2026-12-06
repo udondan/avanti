@@ -4,6 +4,8 @@ Instructions for coding agents. `CLAUDE.md` is a symlink to this file.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything: its rules for setup, tests and commits apply to agents too.
 
+Run `mise run hooks` before the first commit to install the git hooks, and never bypass them with `--no-verify`.
+
 ## Paths
 
 Never use absolute paths — not in shell commands, not in config files, not in settings, not anywhere. Always use relative paths from the current working directory. The shell is already in the right directory.
