@@ -2,11 +2,12 @@
 
 ## Setup
 
-You need [mise](https://mise.jdx.dev). It installs the versions of Node.js and Bun from `mise.toml`, the only place where they are pinned. Bun is the package manager. Do not use `npm` or `npx`.
+You need [mise](https://mise.jdx.dev). It installs the versions of Node.js and Bun from `mise.toml`, the only place where they are pinned. Bun is the package manager. Do not use `npm` or `npx`. For the git hooks you also need [qlty](https://docs.qlty.sh/cli/quickstart) and [jq](https://jqlang.org/download/).
 
 ```sh
 mise install
-mise run install        # bun install, then set up the git hooks
+mise run install        # bun install
+mise run hooks          # install the git hooks
 mise run build          # compile src/ to dist/
 mise run dev -- --help  # run src/cli.ts with tsx, without a build
 mise run typecheck      # type-check without emitting files
@@ -18,9 +19,13 @@ mise run test:watch     # tests in watch mode
 mise run test:coverage  # all tests with coverage
 ```
 
-`mise run install` points git at the `hooks/` directory of the repository (`git config core.hooksPath hooks`). Its pre-commit hook runs `typecheck`, `lint` and `format:check`. Prettier also checks Markdown files.
+`mise run hooks` links the scripts of `.githooks/` into the hooks directory shared by all worktrees. It installs one git hook:
 
-CI also runs [qlty](https://docs.qlty.sh/cli/quickstart) with the plugins of `.qlty/qlty.toml` and fails a pull request on new code smells against `main`. With qlty installed, check that locally:
+- pre-commit: the fast checks of CI, which are `typecheck`, `lint` and `format:check` (Prettier also checks Markdown files), `qlty check --all` with the plugins of `.qlty/qlty.toml`, and the qlty smells that are new against `origin/main`. When the commit changes `.github/` or `mise.toml`, also actionlint (with shellcheck) and zizmor in the versions of `mise.toml`, like CI. Tests and coverage are not part of it; run `mise run test`.
+
+Git runs the hooks of `<git-common-dir>/hooks` only when no `core.hooksPath` is set. If you have a global `core.hooksPath`, its hooks must call the ones in that directory, otherwise the links stay unused. Do not set a repository-local `core.hooksPath`: it switches off the global hooks. If you used the former setup (`mise run install-hooks`), run `git config --unset core.hooksPath` once.
+
+The qlty checks can also be run by hand:
 
 ```sh
 qlty check --all
