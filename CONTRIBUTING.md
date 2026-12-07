@@ -19,7 +19,7 @@ mise run test:watch     # tests in watch mode
 mise run test:coverage  # all tests with coverage
 ```
 
-`mise run hooks` links the scripts of `.githooks/` into the hooks directory shared by all worktrees. It installs one git hook:
+`mise run hooks` links the scripts of `.githooks/` into the hooks directory shared by all worktrees. Run it again in the main checkout after a hook was added. It installs one git hook:
 
 - pre-commit: the fast checks of CI, which are `typecheck`, `lint` and `format:check` (Prettier also checks Markdown files), `qlty check --all` with the plugins of `.qlty/qlty.toml`, and the qlty smells that are new against `origin/main`. When the commit changes `.github/` or `mise.toml`, also actionlint (with shellcheck) and zizmor in the versions of `mise.toml`, like CI. Tests and coverage are not part of it; run `mise run test`.
 
