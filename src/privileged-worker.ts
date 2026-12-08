@@ -97,8 +97,13 @@ function openChannel(): Channel {
   return useStdin();
 }
 
-// Entry point: only run when this file is the main module, not when imported.
-if (require.main === module) {
+// Opens the channel chosen by the command-line flags and serves requests on it.
+// Exported so tests can run it in-process: coverage of spawned workers alone
+// is not reliable for these lines.
+export function main(): void {
   const { inputStream, outputStream } = openChannel();
   runSession(inputStream, outputStream);
 }
+
+// Entry point: only run when this file is the main module, not when imported.
+if (require.main === module) main();
