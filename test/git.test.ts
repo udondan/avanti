@@ -293,6 +293,30 @@ describe('fetchGit — success paths', () => {
     const checkoutArgs = mockSpawnSync.mock.calls[1][1] as string[];
     expect(checkoutArgs).toContain(hash);
   });
+
+  it('ends git options before a repo value that starts with a dash', () => {
+    const repo = '--upload-pack=touch pwned';
+    const hash = 'c'.repeat(40);
+    mockSpawnSync.mockImplementation((_cmd, args) => {
+      if (args.includes('clone')) {
+        const repoDir = String(args[args.length - 1]);
+        fs.mkdirSync(repoDir, { recursive: true });
+        fs.writeFileSync(path.join(repoDir, 'f.txt'), 'x');
+      }
+      return makeSpawnResult({ status: 0 });
+    });
+
+    fetchGit(repo, 'f.txt', 'main');
+    fetchGit(repo, 'f.txt', hash);
+
+    for (const call of mockSpawnSync.mock.calls.filter((c) =>
+      (c[1] as string[]).includes('clone'),
+    )) {
+      const args = call[1] as string[];
+      expect(args.indexOf('--')).toBeGreaterThanOrEqual(0);
+      expect(args.indexOf('--')).toBeLessThan(args.indexOf(repo));
+    }
+  });
 });
 
 // ── fetchGit — ref sentinel and pattern resolution ────────────────────────────
@@ -322,6 +346,10 @@ describe('fetchGit — ref sentinel and pattern resolution', () => {
 
     const lsArgs = mockSpawnSync.mock.calls[0][1] as string[];
     expect(lsArgs).toContain('--refs');
+    expect(lsArgs.indexOf('--')).toBeLessThan(
+      lsArgs.indexOf('git+ssh://git@host/repo.git'),
+    );
+    expect(lsArgs.indexOf('--')).toBeGreaterThanOrEqual(0);
     expect(lsArgs).not.toContain('--sort=-version:refname');
     const cloneArgs = mockSpawnSync.mock.calls[1][1] as string[];
     expect(cloneArgs).toContain('v2.0.0');

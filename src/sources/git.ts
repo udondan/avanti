@@ -111,6 +111,8 @@ function resolveGitRef(
     'ls-remote',
     '--tags',
     '--refs',
+    // '--' stops a repo value starting with '-' from being read as an option.
+    '--',
     repo,
     'refs/tags/*',
   ]);
@@ -199,12 +201,12 @@ function cloneRepo(
   if (!resolvedRef || !looksLikeCommitHash(resolvedRef)) {
     const args = ['clone', '--depth', '1', ...branchArgs(resolvedRef)];
     verbose(`git ${args.join(' ')} ${redactGitUrl(repo)} <tmpdir>`);
-    args.push(repo, repoDir);
+    args.push('--', repo, repoDir);
     runGitOrThrow(args, 'git clone failed');
     return;
   }
   verbose(`git clone ${redactGitUrl(repo)} <tmpdir>`);
-  runGitOrThrow(['clone', repo, repoDir], 'git clone failed');
+  runGitOrThrow(['clone', '--', repo, repoDir], 'git clone failed');
   verbose(`git checkout ${resolvedRef}`);
   runGitOrThrow(
     ['checkout', resolvedRef],
