@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.29.8](https://github.com/udondan/avanti/compare/v0.29.7...v0.29.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* **git:** stop a repo URL from being read as a git option ([#678](https://github.com/udondan/avanti/issues/678)) ([c3b557b](https://github.com/udondan/avanti/commit/c3b557b1c6e42e26c01e5d2e27a389903999e750))
+
+
+### Dependencies
+
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1185.0 ([#645](https://github.com/udondan/avanti/issues/645), [#650](https://github.com/udondan/avanti/issues/650), [#656](https://github.com/udondan/avanti/issues/656), [#657](https://github.com/udondan/avanti/issues/657), [#660](https://github.com/udondan/avanti/issues/660), [#674](https://github.com/udondan/avanti/issues/674)) ([ae5972b](https://github.com/udondan/avanti/commit/ae5972b9553f5e9cf094d5c3508c8e6b4d2aa2a6))
+* **deps:** update dependency eta to v4.6.1 ([#655](https://github.com/udondan/avanti/issues/655)) ([c9952a3](https://github.com/udondan/avanti/commit/c9952a3690787dff86d454930be748980463cc24))
+* **deps:** update dependency liquidjs to v10.31.0 ([#651](https://github.com/udondan/avanti/issues/651)) ([e808aee](https://github.com/udondan/avanti/commit/e808aeefe0f09bb8dcb9fa45f500399a81ec9270))
+* **deps:** update dependency tar to v8.1.3 ([#649](https://github.com/udondan/avanti/issues/649), [#653](https://github.com/udondan/avanti/issues/653), [#659](https://github.com/udondan/avanti/issues/659), [#661](https://github.com/udondan/avanti/issues/661), [#664](https://github.com/udondan/avanti/issues/664), [#666](https://github.com/udondan/avanti/issues/666), [#673](https://github.com/udondan/avanti/issues/673)) ([cef13e0](https://github.com/udondan/avanti/commit/cef13e0ca5fc6bab901ebf1dd385b0d50d2e3a2a))
+
 ## [0.29.7](https://github.com/udondan/avanti/compare/v0.29.6...v0.29.7) (2026-12-01)
 
 
