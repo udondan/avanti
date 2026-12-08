@@ -401,6 +401,17 @@ describe('gitlab — directories', () => {
     );
   });
 
+  it('keeps every file of the archive for the repository root', async () => {
+    const body = await makeTarGzLayout({
+      'root/a.txt': 'A',
+      'root/sub/b.txt': 'B',
+    });
+    routeFetch(treeFallbackRoutes(() => new Response(body)));
+    routeSpawn(() => undefined, { glabAvailable: false });
+    const result = await fetchGitLab('g/p', '/', 'main');
+    expect(keys(result.files)).toEqual(['a.txt', 'sub/b.txt']);
+  });
+
   it.skipIf(process.platform === 'win32')(
     'never follows a symlinked directory out of the archive',
     async () => {

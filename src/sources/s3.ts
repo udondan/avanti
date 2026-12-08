@@ -6,7 +6,7 @@ import {
 import * as path from 'path';
 import { verbose, isVerbose } from '../logger';
 import { redactUrl } from '../fetch';
-import { safeRelativePath } from '../extract';
+import { safeRelativePath, UnsafePathError } from '../extract';
 
 interface S3Result {
   files: Map<string, Buffer>;
@@ -53,7 +53,7 @@ async function fetchS3Object(
  * Maps every object key of a listing page to its local path below the prefix
  * before anything is downloaded, so an unsafe key or one that collides with
  * an earlier key after normalisation fails the fetch up front. Folder
- * markers and the prefix object itself are skipped.
+ * markers (keys ending in "/") are skipped.
  */
 function mapObjectKeys(
   contents: Array<{ Key?: string }>,
@@ -63,11 +63,15 @@ function mapObjectKeys(
   const objects: Array<{ objKey: string; relKey: string }> = [];
   for (const { Key: objKey } of contents) {
     if (!objKey || objKey.endsWith('/')) continue;
-    const relKey = safeRelativePath(
-      objKey.slice(prefix.length).replace(/^\/+/, ''),
-      'S3 prefix',
-    );
-    if (relKey === null) continue;
+    const suffix = objKey.slice(prefix.length).replace(/^\/+/, '');
+    const relKey = safeRelativePath(suffix, 'S3 prefix');
+    // Listed keys always extend the prefix, so a key that normalises to
+    // nothing (such as "prefix/a/..") would name the target directory itself.
+    if (relKey === null) {
+      throw new UnsafePathError(
+        `S3 prefix contains unsafe entry path "${suffix}" — rejecting to prevent path traversal`,
+      );
+    }
     if (seen.has(relKey)) {
       throw new Error(
         `S3 prefix contains duplicate path "${relKey}" (object key: "${objKey}")`,

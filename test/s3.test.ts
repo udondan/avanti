@@ -208,6 +208,18 @@ describe('fetchS3 — directory prefix', () => {
     expect([...result.files.keys()]).toEqual(['b/c.txt']);
   });
 
+  it('rejects an object key that normalises to nothing', async () => {
+    mockSend.mockResolvedValueOnce({
+      Contents: [{ Key: 'prefix/a/..' }],
+      NextContinuationToken: undefined,
+    });
+
+    await expect(fetchS3('s3://my-bucket/prefix/')).rejects.toThrow(
+      'S3 prefix contains unsafe entry path "a/.."',
+    );
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects object keys that collide after normalisation', async () => {
     mockSend.mockResolvedValueOnce({
       Contents: [{ Key: 'prefix/config.json' }],

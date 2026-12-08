@@ -61,7 +61,8 @@ export function assertNotSharedHardlink(
   trustedUids: Set<number> | undefined,
   label: string,
 ): void {
-  if (process.platform === 'win32') return;
+  // No platform check needed: Windows directories have no sticky bit, so the
+  // sharedSticky test below always returns there.
   const untrusted = trustedUids !== undefined && !trustedUids.has(st.uid);
   if (st.nlink <= 1 && !untrusted) return;
   // statSync, not lstatSync: the ancestor checks accept a trusted symlink to a
@@ -74,11 +75,10 @@ export function assertNotSharedHardlink(
       `${label}: ${resolvedPath} has ${st.nlink} hard links in a shared sticky directory; refusing`,
     );
   }
-  if (untrusted) {
-    throw new Error(
-      `${label}: ${resolvedPath} is owned by UID ${st.uid} in a shared sticky directory, not trusted; refusing`,
-    );
-  }
+  // Reaching this point with a single link means the owner is untrusted.
+  throw new Error(
+    `${label}: ${resolvedPath} is owned by UID ${st.uid} in a shared sticky directory, not trusted; refusing`,
+  );
 }
 
 export function unlinkQuietly(filePath: string): void {
