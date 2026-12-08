@@ -64,7 +64,9 @@ export function assertNotSharedHardlink(
   if (process.platform === 'win32') return;
   const untrusted = trustedUids !== undefined && !trustedUids.has(st.uid);
   if (st.nlink <= 1 && !untrusted) return;
-  const dirMode = fs.lstatSync(path.dirname(resolvedPath)).mode;
+  // statSync, not lstatSync: the ancestor checks accept a trusted symlink to a
+  // directory, and the mode that matters is that of the directory it leads to.
+  const dirMode = fs.statSync(path.dirname(resolvedPath)).mode;
   const sharedSticky = (dirMode & 0o1000) !== 0 && (dirMode & 0o022) !== 0;
   if (!sharedSticky) return;
   if (st.nlink > 1) {

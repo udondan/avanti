@@ -407,14 +407,18 @@ describe('gitlab — directories', () => {
       const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'avanti-out-'));
       fs.writeFileSync(path.join(outside, 'secret.txt'), 'S');
       try {
-        const body = await makeTarGzLayout({}, (dir) => {
-          fs.mkdirSync(path.join(dir, 'root'));
-          fs.symlinkSync(outside, path.join(dir, 'root', 'dir'));
-        });
+        // A regular file next to the symlink keeps the archive result
+        // non-empty, so the tree fallback cannot make this test pass.
+        const body = await makeTarGzLayout(
+          { 'root/dir/own.txt': 'O' },
+          (dir) => {
+            fs.symlinkSync(outside, path.join(dir, 'root', 'dir', 'link'));
+          },
+        );
         routeFetch(treeFallbackRoutes(() => new Response(body)));
         routeSpawn(() => undefined, { glabAvailable: false });
         const result = await fetchGitLab('g/p', 'dir/', 'main');
-        expect(keys(result.files)).toEqual(['a.txt', 'sub/b.txt']);
+        expect(keys(result.files)).toEqual(['own.txt']);
       } finally {
         fs.rmSync(outside, { recursive: true, force: true });
       }

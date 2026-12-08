@@ -189,6 +189,17 @@ describe('fetchSsm — unsafe parameter names', () => {
     );
   });
 
+  it('rejects a parameter name whose suffix normalises to nothing', async () => {
+    mockSend.mockResolvedValueOnce({
+      Parameters: [{ Name: '/myapp/prod/a/..', Value: 'x' }],
+      NextToken: undefined,
+    });
+
+    await expect(fetchSsm('/myapp/prod/')).rejects.toThrow(
+      'SSM path contains unsafe entry path "a/.."',
+    );
+  });
+
   it('rejects parameter names that collide after normalisation', async () => {
     mockSend.mockResolvedValueOnce({
       Parameters: [

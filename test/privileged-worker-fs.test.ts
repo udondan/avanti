@@ -1296,6 +1296,15 @@ describe.skipIf(isWindows)('hard links in a shared sticky directory', () => {
     expect(modeOf(victim)).toBe(0o600);
   });
 
+  it('refuses a hard link reached through a symlinked parent directory', () => {
+    const via = path.join(tmpDir, 'via');
+    realFs.symlinkSync(shared, via);
+    expect(() => writeInPlace(path.join(via, 'x'))).toThrow(
+      /hard links in a shared sticky directory/,
+    );
+    expect(realFs.readFileSync(victim, 'utf8')).toBe('secret');
+  });
+
   it('refuses to chmod a hard link through the O_PATH fd', () => {
     constants.O_PATH = ORIGINAL_O_PATH ?? FAKE_O_PATH;
     opathOpen(link, openInstead(link));

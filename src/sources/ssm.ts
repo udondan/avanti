@@ -5,7 +5,7 @@ import {
 } from '@aws-sdk/client-ssm';
 import * as path from 'path';
 import { verbose, isVerbose } from '../logger';
-import { safeRelativePath } from '../extract';
+import { safeRelativePath, UnsafePathError } from '../extract';
 
 interface SsmResult {
   files: Map<string, Buffer>;
@@ -22,10 +22,16 @@ function addParameter(
   paramName: string,
   value: string,
 ): void {
-  const relKey = safeRelativePath(
-    paramName.slice(prefix.length).replace(/^\/+/, ''),
-    'SSM path',
-  );
+  const suffix = paramName.slice(prefix.length).replace(/^\/+/, '');
+  const relKey = safeRelativePath(suffix, 'SSM path');
+  // Only a parameter with no path below the prefix falls back to its
+  // basename; a suffix such as "a/.." that normalises to nothing would give
+  // the basename "..".
+  if (relKey === null && suffix !== '') {
+    throw new UnsafePathError(
+      `SSM path contains unsafe entry path "${suffix}" — rejecting to prevent path traversal`,
+    );
+  }
   const fileKey = relKey ?? path.basename(paramName);
   if (files.has(fileKey)) {
     throw new Error(
