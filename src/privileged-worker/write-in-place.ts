@@ -7,6 +7,7 @@ import {
   MAX_READ,
   O_NOFOLLOW,
   O_NONBLOCK,
+  assertNotSharedHardlink,
   closeQuietly,
   errnoCode,
   parseMode,
@@ -23,20 +24,26 @@ import type { WriteInPlaceOp } from './types';
 // Refuse symlinks (would follow to unintended target).
 // Refuse non-regular files (FIFOs, devices, sockets).
 // Returns true when the target does not exist yet.
-function isNewTarget(op: WriteInPlaceOp, resolvedTarget: string): boolean {
+function isNewTarget(
+  op: WriteInPlaceOp,
+  resolvedTarget: string,
+  trustedUids: Set<number> | undefined,
+): boolean {
+  let lst: fs.Stats;
   try {
-    const lst = fs.lstatSync(resolvedTarget);
-    if (lst.isSymbolicLink()) {
-      throw symlinkRefusal(op.targetPath);
-    }
-    if (!lst.isFile()) {
-      throw notRegularFileRefusal(op.targetPath);
-    }
-    return false;
+    lst = fs.lstatSync(resolvedTarget);
   } catch (e) {
     if (errnoCode(e) === 'ENOENT') return true;
     throw e;
   }
+  if (lst.isSymbolicLink()) {
+    throw symlinkRefusal(op.targetPath);
+  }
+  if (!lst.isFile()) {
+    throw notRegularFileRefusal(op.targetPath);
+  }
+  assertNotSharedHardlink(lst, resolvedTarget, trustedUids, 'writeInPlace');
+  return false;
 }
 
 function writeNewFile(
@@ -82,6 +89,12 @@ function captureViaReadFd(ctx: InPlaceContext, state: InPlaceState): number {
   if (!rst.isFile()) {
     throw notRegularFileRefusal(ctx.op.targetPath);
   }
+  assertNotSharedHardlink(
+    rst,
+    ctx.resolvedTarget,
+    ctx.trustedUids,
+    'writeInPlace',
+  );
   const savedMode = rst.mode & 0o7777;
   state.savedMode = savedMode;
   state.savedSize = rst.size;
@@ -204,7 +217,7 @@ export function handleWriteInPlace(
   // between these checks does not leave an orphaned backup without a write.
   // backupRegularFile also uses O_NOFOLLOW and handles ELOOP internally, so
   // the residual window between here and the backup call is self-contained.
-  const isNewFile = isNewTarget(op, resolvedTarget);
+  const isNewFile = isNewTarget(op, resolvedTarget, trustedUids);
 
   // Validate and decode content before committing the backup. If contentB64 is
   // invalid, the write would fail anyway — but without this ordering the backup
@@ -230,6 +243,7 @@ export function handleWriteInPlace(
       dir,
       content,
       effectiveMode: op.mode,
+      trustedUids,
     });
   }
 }

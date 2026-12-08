@@ -1233,3 +1233,110 @@ describe.skipIf(isWindows)('chmod op', () => {
     });
   });
 });
+
+describe.skipIf(isWindows)('hard links in a shared sticky directory', () => {
+  let shared: string;
+  let victim: string;
+  let link: string;
+
+  beforeEach(() => {
+    shared = path.join(tmpDir, 'shared');
+    realFs.mkdirSync(shared);
+    realFs.chmodSync(shared, 0o1777);
+    victim = path.join(tmpDir, 'victim');
+    realFs.writeFileSync(victim, 'secret');
+    realFs.chmodSync(victim, 0o600);
+    link = path.join(shared, 'x');
+    realFs.linkSync(victim, link);
+  });
+
+  function writeInPlace(p: string, trustedUids?: Set<number>): void {
+    handleWriteInPlace(
+      {
+        type: 'write-in-place',
+        targetPath: p,
+        contentB64: b64('new'),
+        defaultMode: '0644',
+      },
+      trustedUids,
+    );
+  }
+
+  function plainFile(): string {
+    const p = path.join(shared, 'y');
+    realFs.writeFileSync(p, 'plain');
+    return p;
+  }
+
+  it('refuses to write in place through a hard link', () => {
+    expect(() => writeInPlace(link)).toThrow(
+      /hard links in a shared sticky directory/,
+    );
+    expect(realFs.readFileSync(victim, 'utf8')).toBe('secret');
+  });
+
+  it('refuses a hard link raced in after the lstat check', () => {
+    const p = plainFile();
+    on('fstatSync', (args) => {
+      const st = callReal('fstatSync', args) as fs.Stats;
+      return Object.assign(Object.create(fs.Stats.prototype) as fs.Stats, st, {
+        nlink: 2,
+      });
+    });
+    expect(() => writeInPlace(p)).toThrow(
+      /hard links in a shared sticky directory/,
+    );
+    expect(realFs.readFileSync(p, 'utf8')).toBe('plain');
+  });
+
+  it('refuses to chmod through a hard link', () => {
+    expect(() =>
+      dispatch({ type: 'chmod', targetPath: link, mode: '0666' }),
+    ).toThrow(/hard links in a shared sticky directory/);
+    expect(modeOf(victim)).toBe(0o600);
+  });
+
+  it('refuses to chmod a hard link through the O_PATH fd', () => {
+    constants.O_PATH = ORIGINAL_O_PATH ?? FAKE_O_PATH;
+    opathOpen(link, openInstead(link));
+    const closed: unknown[] = [];
+    on('closeSync', (args) => {
+      closed.push(args[0]);
+      return PASS;
+    });
+    expect(() =>
+      dispatch({ type: 'chmod', targetPath: link, mode: '0666' }),
+    ).toThrow(/hard links in a shared sticky directory/);
+    expect(closed).toHaveLength(1);
+    expect(modeOf(victim)).toBe(0o600);
+  });
+
+  it('propagates lstat errors other than ENOENT when writing in place', () => {
+    on('lstatSync', (args) => {
+      if (args[0] === link) throw errno('EACCES');
+      return PASS;
+    });
+    expect(() => writeInPlace(link)).toThrow(/EACCES/);
+    expect(realFs.readFileSync(victim, 'utf8')).toBe('secret');
+  });
+
+  it('refuses a file owned by an untrusted UID', () => {
+    const p = plainFile();
+    expect(() =>
+      dispatch({ type: 'chmod', targetPath: p, mode: '0600' }, new Set([-1])),
+    ).toThrow(/owned by UID \d+ in a shared sticky directory/);
+  });
+
+  it('still writes a single-link file owned by a trusted UID', () => {
+    const p = plainFile();
+    writeInPlace(p, new Set([0, realFs.statSync(p).uid]));
+    expect(realFs.readFileSync(p, 'utf8')).toBe('new');
+  });
+
+  it('still writes through a hard link outside a sticky directory', () => {
+    const outside = path.join(tmpDir, 'linked');
+    realFs.linkSync(victim, outside);
+    writeInPlace(outside);
+    expect(realFs.readFileSync(victim, 'utf8')).toBe('new');
+  });
+});

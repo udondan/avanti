@@ -5,6 +5,7 @@ import {
 } from '@aws-sdk/client-ssm';
 import * as path from 'path';
 import { verbose, isVerbose } from '../logger';
+import { safeRelativePath } from '../extract';
 
 interface SsmResult {
   files: Map<string, Buffer>;
@@ -45,9 +46,12 @@ export async function fetchSsm(
 
       for (const param of response.Parameters ?? []) {
         if (!param.Name || param.Value === undefined) continue;
-        const relKey = param.Name.slice(name.length).replace(/^\/+/, '');
+        const relKey = safeRelativePath(
+          param.Name.slice(name.length).replace(/^\/+/, ''),
+          'SSM path',
+        );
         files.set(
-          relKey || path.basename(param.Name),
+          relKey ?? path.basename(param.Name),
           Buffer.from(param.Value, 'utf8'),
         );
       }

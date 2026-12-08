@@ -7,8 +7,11 @@ import {
   ArchiveFormat,
   detectArchiveFormat,
   extractArchive,
+  safeRelativePath,
+  UnsafePathError,
 } from '../src/extract';
 import { applyFilter } from '../src/filter';
+import { makeRawTar } from './archive-helpers';
 import { byCodeUnit } from './sort-helpers';
 
 // Minimal ZIP containing subdir/ (dir), subdir/nested.txt ("nested\n"), hello.txt ("hello world\n")
@@ -54,6 +57,28 @@ async function makeTar(files: Record<string, string>): Promise<Buffer> {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
+
+describe('safeRelativePath', () => {
+  it('normalises paths that stay inside their base', () => {
+    expect(safeRelativePath('a/./b/../c.txt')).toBe('a/c.txt');
+    expect(safeRelativePath('a\\b.txt')).toBe('a/b.txt');
+  });
+
+  it('returns null for an empty path', () => {
+    expect(safeRelativePath('')).toBeNull();
+    expect(safeRelativePath('a/..')).toBeNull();
+  });
+
+  it.each(['../x', 'a/../../x', '/etc/passwd', 'C:/x'])(
+    'rejects %s with the given label',
+    (p) => {
+      expect(() => safeRelativePath(p, 'S3 prefix')).toThrow(UnsafePathError);
+      expect(() => safeRelativePath(p, 'S3 prefix')).toThrow(
+        `S3 prefix contains unsafe entry path "${p}"`,
+      );
+    },
+  );
+});
 
 describe('detectArchiveFormat', () => {
   const cases: Array<[string, ArchiveFormat | null]> = [
@@ -297,49 +322,8 @@ describe('extractArchive — path traversal protection', () => {
     return Buffer.concat([...localParts, cd, eocd]);
   }
 
-  // Build a raw (uncompressed) tar buffer with arbitrary entry paths so we can
-  // inject paths that tar.create() would normally normalise away.
-  function makeDangerousTarBuffer(
-    entries: Array<{ path: string; content: string; type?: string }>,
-  ): Buffer {
-    const blocks: Buffer[] = [];
-    for (const { path: entryPath, content, type = '0' } of entries) {
-      const header = Buffer.alloc(512, 0);
-      header.write(entryPath.slice(0, 100), 0, 'ascii');
-      header.write('0000644\0', 100, 'ascii');
-      header.write('0001750\0', 108, 'ascii');
-      header.write('0001750\0', 116, 'ascii');
-      const size = Buffer.byteLength(content);
-      header.write(size.toString(8).padStart(11, '0') + '\0', 124, 'ascii');
-      header.write(
-        Math.floor(Date.now() / 1000)
-          .toString(8)
-          .padStart(11, '0') + '\0',
-        136,
-        'ascii',
-      );
-      header.write(type, 156, 'ascii');
-      header.write('ustar\0', 257, 'ascii');
-      header.write('00', 263, 'ascii');
-      // Checksum: fill field with spaces, sum all bytes, then write octal
-      header.fill(0x20, 148, 156);
-      let sum = 0;
-      for (let i = 0; i < 512; i++) sum += header[i];
-      header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 'ascii');
-      blocks.push(header);
-      if (size > 0) {
-        const contentBuf = Buffer.from(content, 'utf8');
-        const padded = Buffer.alloc(Math.ceil(size / 512) * 512, 0);
-        contentBuf.copy(padded);
-        blocks.push(padded);
-      }
-    }
-    blocks.push(Buffer.alloc(1024, 0));
-    return Buffer.concat(blocks);
-  }
-
   it('skips non-file tar entries and entries that normalise to "."', async () => {
-    const buffer = makeDangerousTarBuffer([
+    const buffer = makeRawTar([
       { path: 'dir/', content: '', type: '5' },
       { path: 'link', content: '', type: '2' },
       { path: '.', content: 'dot' },
@@ -351,18 +335,14 @@ describe('extractArchive — path traversal protection', () => {
   });
 
   it('rejects tar entries with .. segments', async () => {
-    const buffer = makeDangerousTarBuffer([
-      { path: '../evil.txt', content: 'malicious' },
-    ]);
+    const buffer = makeRawTar([{ path: '../evil.txt', content: 'malicious' }]);
     await expect(extractArchive(buffer, 'archive.tar')).rejects.toThrow(
       'path traversal',
     );
   });
 
   it('rejects tar entries with absolute paths', async () => {
-    const buffer = makeDangerousTarBuffer([
-      { path: '/etc/passwd', content: 'secret' },
-    ]);
+    const buffer = makeRawTar([{ path: '/etc/passwd', content: 'secret' }]);
     await expect(extractArchive(buffer, 'archive.tar')).rejects.toThrow(
       'unsafe entry path',
     );
@@ -398,7 +378,7 @@ describe('extractArchive — path traversal protection', () => {
   });
 
   it('rejects tar entries with duplicate normalized paths', async () => {
-    const buffer = makeDangerousTarBuffer([
+    const buffer = makeRawTar([
       { path: 'foo.txt', content: 'first' },
       { path: 'foo.txt', content: 'second' },
     ]);

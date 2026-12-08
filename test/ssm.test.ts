@@ -177,6 +177,19 @@ describe('fetchSsm — path prefix', () => {
   });
 });
 
+describe('fetchSsm — unsafe parameter names', () => {
+  it('rejects a parameter name that climbs out of the path', async () => {
+    mockSend.mockResolvedValueOnce({
+      Parameters: [{ Name: '/myapp/prod/../../../.ssh/config', Value: 'x' }],
+      NextToken: undefined,
+    });
+
+    await expect(fetchSsm('/myapp/prod/')).rejects.toThrow(
+      'SSM path contains unsafe entry path',
+    );
+  });
+});
+
 describe('fetchSsm — edge cases', () => {
   it('names the file "parameter" when the name has no basename', async () => {
     mockSend.mockResolvedValueOnce({ Parameter: { Name: '', Value: 'val' } });

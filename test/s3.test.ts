@@ -182,6 +182,32 @@ describe('fetchS3 — directory prefix', () => {
     expect(result.files.size).toBe(0);
   });
 
+  it('rejects an object key that climbs out of the prefix', async () => {
+    mockSend.mockResolvedValueOnce({
+      Contents: [{ Key: 'prefix/../../.ssh/authorized_keys' }],
+      NextContinuationToken: undefined,
+    });
+
+    await expect(fetchS3('s3://my-bucket/prefix/')).rejects.toThrow(
+      'S3 prefix contains unsafe entry path',
+    );
+    // Rejected before the object is downloaded.
+    expect(mockSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('normalises object keys that stay below the prefix', async () => {
+    mockSend
+      .mockResolvedValueOnce({
+        Contents: [{ Key: 'prefix/a/../b/./c.txt' }],
+        NextContinuationToken: undefined,
+      })
+      .mockResolvedValueOnce({ Body: fakeBody('c') });
+
+    const result = await fetchS3('s3://my-bucket/prefix/');
+
+    expect([...result.files.keys()]).toEqual(['b/c.txt']);
+  });
+
   it('throws when an object Body is missing', async () => {
     mockSend
       .mockResolvedValueOnce({

@@ -6,6 +6,7 @@ import {
 import * as path from 'path';
 import { verbose, isVerbose } from '../logger';
 import { redactUrl } from '../fetch';
+import { safeRelativePath } from '../extract';
 
 interface S3Result {
   files: Map<string, Buffer>;
@@ -76,9 +77,13 @@ async function fetchS3Prefix(
     for (let i = 0; i < objectKeys.length; i += BATCH) {
       await Promise.all(
         objectKeys.slice(i, i + BATCH).map(async (objKey) => {
+          const relKey = safeRelativePath(
+            objKey.slice(key.length).replace(/^\/+/, ''),
+            'S3 prefix',
+          );
+          if (relKey === null) return;
           const objUri = `s3://${bucket}/${objKey}`;
           const bytes = await getObjectBytes(client, bucket, objKey, objUri);
-          const relKey = objKey.slice(key.length).replace(/^\/+/, '');
           files.set(relKey, bytes);
         }),
       );
