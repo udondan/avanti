@@ -7,6 +7,7 @@ export interface InPlaceContext {
   dir: string;
   content: Buffer;
   effectiveMode: string | undefined;
+  trustedUids: Set<number> | undefined;
 }
 
 // Mutable state read by the failure recovery: which fds are open, the mode

@@ -19,7 +19,20 @@ export function detectArchiveFormat(filename: string): ArchiveFormat | null {
   return match ? match[1] : null;
 }
 
-function normalizePath(p: string): string | null {
+/** Thrown when an untrusted path would escape its base directory. */
+export class UnsafePathError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnsafePathError';
+  }
+}
+
+/**
+ * Normalises a relative path taken from untrusted remote data (archive entry,
+ * object key, parameter name). Returns null for an empty path; throws when the
+ * path is absolute or climbs out of its base with `..`.
+ */
+export function safeRelativePath(p: string, what = 'Archive'): string | null {
   const normalized = path.posix.normalize(p.replace(/\\/g, '/'));
   if (!normalized || normalized === '.') return null;
   if (
@@ -27,8 +40,8 @@ function normalizePath(p: string): string | null {
     /^[A-Za-z]:/.test(normalized) ||
     normalized.split('/').includes('..')
   ) {
-    throw new Error(
-      `Archive contains unsafe entry path "${p}" — rejecting to prevent path traversal`,
+    throw new UnsafePathError(
+      `${what} contains unsafe entry path "${p}" — rejecting to prevent path traversal`,
     );
   }
   return normalized;
@@ -39,7 +52,7 @@ async function extractZip(buffer: Buffer): Promise<Map<string, Buffer>> {
   const files = new Map<string, Buffer>();
   for (const entry of directory.files) {
     if (entry.type === 'Directory') continue;
-    const normalized = normalizePath(entry.path);
+    const normalized = safeRelativePath(entry.path);
     if (normalized === null) continue;
     if (files.has(normalized)) {
       throw new Error(
@@ -61,7 +74,7 @@ async function extractTar(buffer: Buffer): Promise<Map<string, Buffer>> {
     ) {
       continue;
     }
-    const normalized = normalizePath(entry.path);
+    const normalized = safeRelativePath(entry.path);
     if (normalized === null) continue;
     if (files.has(normalized)) {
       throw new Error(

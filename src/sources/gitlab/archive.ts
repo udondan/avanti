@@ -1,7 +1,5 @@
-import { spawnSync } from 'child_process';
-import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
+import { extractArchive, UnsafePathError } from '../../extract';
 import { verbose } from '../../logger';
 import type { Via } from '../../types';
 import {
@@ -18,53 +16,38 @@ import {
   projectEndpoint,
 } from './client';
 
-function collectFiles(
-  baseDir: string,
-  dir: string,
-  files: Map<string, Buffer>,
-): void {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      collectFiles(baseDir, full, files);
-    } else if (entry.isFile()) {
-      files.set(path.relative(baseDir, full), fs.readFileSync(full));
-    }
-  }
-}
-
-function extractArchive(
+/**
+ * Extracts a GitLab repository archive in memory and returns the files below
+ * dirPath, keyed by their path relative to it. Only regular file entries are
+ * kept, so symlinks in the repository are never followed, and entries that
+ * would escape the archive are rejected.
+ */
+async function extractDirectory(
   buf: Buffer,
   dirPath: string,
-): Map<string, Buffer> | null {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avanti-gl-'));
+): Promise<Map<string, Buffer> | null> {
+  let entries: Map<string, Buffer>;
   try {
-    const archivePath = path.join(tmpDir, 'archive.tar.gz');
-    const extractDir = path.join(tmpDir, 'extracted');
-    fs.writeFileSync(archivePath, buf);
-    fs.mkdirSync(extractDir);
-
-    const tarResult = spawnSync(
-      'tar',
-      ['-xzf', archivePath, '-C', extractDir],
-      {
-        encoding: 'utf8',
-      },
-    );
-    if (tarResult.status !== 0) return null;
-
-    const rootEntries = fs.readdirSync(extractDir);
-    if (rootEntries.length !== 1) return null;
-
-    const targetDir = path.join(extractDir, rootEntries[0], dirPath);
-    if (!fs.existsSync(targetDir)) return null;
-
-    const files = new Map<string, Buffer>();
-    collectFiles(targetDir, targetDir, files);
-    return files.size > 0 ? files : null;
-  } finally {
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    entries = await extractArchive(buf, 'archive.tar.gz');
+  } catch (e) {
+    if (e instanceof UnsafePathError) throw e;
+    verbose(`gitlab: archive extraction failed: ${(e as Error).message}`);
+    return null;
   }
+
+  const roots = new Set([...entries.keys()].map((p) => p.split('/')[0]));
+  if (roots.size !== 1) return null;
+  const [root] = roots;
+  const dir = path.posix.normalize(`/${dirPath}`).replace(/(^\/+)|(\/+$)/g, '');
+  const prefix = dir ? `${root}/${dir}/` : `${root}/`;
+
+  const files = new Map<string, Buffer>();
+  for (const [entryPath, content] of entries) {
+    if (entryPath.startsWith(prefix)) {
+      files.set(entryPath.slice(prefix.length), content);
+    }
+  }
+  return files.size > 0 ? files : null;
 }
 
 function archiveSuffix(dirPath: string, ref: string): string {
@@ -95,7 +78,7 @@ async function fetchDirectoryViaArchiveViaApi(
   }
   if (!res.ok) return null;
   const buf = Buffer.from(await res.arrayBuffer());
-  return buf.length ? extractArchive(buf, dirPath) : null;
+  return buf.length ? extractDirectory(buf, dirPath) : null;
 }
 
 export async function fetchDirectoryViaArchive(
@@ -110,7 +93,12 @@ export async function fetchDirectoryViaArchive(
   );
 
   if (transports[0] === 'cli') {
-    const result = fetchDirectoryViaArchiveViaCli(project, dirPath, ref, host);
+    const result = await fetchDirectoryViaArchiveViaCli(
+      project,
+      dirPath,
+      ref,
+      host,
+    );
     if (result !== null || !transports.includes('api')) return result;
   }
 
@@ -123,12 +111,12 @@ export async function fetchDirectoryViaArchive(
   );
 }
 
-function fetchDirectoryViaArchiveViaCli(
+async function fetchDirectoryViaArchiveViaCli(
   project: string,
   dirPath: string,
   ref: string,
   host?: string,
-): Map<string, Buffer> | null {
+): Promise<Map<string, Buffer> | null> {
   const endpoint = projectEndpoint(project, archiveSuffix(dirPath, ref));
   let res: ReturnType<typeof glabApiBinary>;
   try {
@@ -137,5 +125,5 @@ function fetchDirectoryViaArchiveViaCli(
     return null;
   }
   if (res.status !== 0 || !res.stdout.length) return null;
-  return extractArchive(res.stdout, dirPath);
+  return extractDirectory(res.stdout, dirPath);
 }

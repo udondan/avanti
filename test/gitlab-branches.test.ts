@@ -1,10 +1,11 @@
 // Offline branch coverage for src/sources/gitlab.ts: every API / glab fallback
 // path is exercised with a URL-routed fetch mock and an args-routed spawnSync
-// mock (which also stands in for `tar`). No network access or GITLAB_TOKEN is
-// needed.
+// mock. No network access or GITLAB_TOKEN is needed.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
+import * as zlib from 'zlib';
 import { fetchGitLab, fetchGitLabRelease } from '../src/sources/gitlab';
 import { _testable } from '../src/fetch';
 
@@ -14,6 +15,7 @@ vi.mock('child_process', () => ({
 
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import type { MockInstance } from 'vitest';
+import { makeRawTar, makeTarGzLayout } from './archive-helpers';
 import { byCodeUnit } from './sort-helpers';
 
 const mockSpawnSync = spawnSync as unknown as MockInstance<
@@ -71,16 +73,12 @@ function makeSpawnResult(
 }
 
 /**
- * Routes glab and tar invocations. `glab --version` reports glab as available
- * unless `glabAvailable` is false; `tar` is delegated to `tar` (if given).
- * Unhandled invocations fail the test.
+ * Routes glab invocations. `glab --version` reports glab as available unless
+ * `glabAvailable` is false. Unhandled invocations fail the test.
  */
 function routeSpawn(
   glab: SpawnHandler,
-  opts: {
-    glabAvailable?: boolean;
-    tar?: (extractDir: string) => SpawnOut;
-  } = {},
+  opts: { glabAvailable?: boolean } = {},
 ): SpawnCall[] {
   const calls: SpawnCall[] = [];
   mockSpawnSync.mockImplementation((cmd, args, options) => {
@@ -88,10 +86,7 @@ function routeSpawn(
     const call: SpawnCall = { cmd, args: a, env: options?.env };
     calls.push(call);
     const binary = options?.encoding === 'buffer';
-    if (cmd === 'tar') {
-      if (!opts.tar) throw new Error('unexpected tar call');
-      return makeSpawnResult(opts.tar(a[a.indexOf('-C') + 1]), false);
-    }
+    if (cmd !== 'glab') throw new Error(`unexpected ${cmd} call`);
     if (a[0] === '--version') {
       return opts.glabAvailable === false
         ? makeSpawnResult({ error: new Error('ENOENT'), status: null }, false)
@@ -102,22 +97,6 @@ function routeSpawn(
     return makeSpawnResult(out, binary);
   });
   return calls;
-}
-
-/** Writes the given relative files below the tar extraction directory. */
-function fakeTar(layout: Record<string, string>): (dir: string) => SpawnOut {
-  return (dir) => {
-    for (const [rel, content] of Object.entries(layout)) {
-      const full = path.join(dir, rel);
-      if (rel.endsWith('/')) {
-        fs.mkdirSync(full, { recursive: true });
-        continue;
-      }
-      fs.mkdirSync(path.dirname(full), { recursive: true });
-      fs.writeFileSync(full, content);
-    }
-    return {};
-  };
 }
 
 type FetchHandler = (
@@ -322,19 +301,17 @@ describe('gitlab — directories', () => {
   const archiveUrl = `${GL}/repository/archive.tar.gz?sha=main&path=dir`;
 
   it('extracts a directory from the archive (nested files)', async () => {
+    const tgz = await makeTarGzLayout({
+      'p-main/dir/a.txt': 'A',
+      'p-main/dir/sub/b.txt': 'B',
+      'p-main/other.txt': 'O',
+    });
     routeFetch((url) => {
       if (url.includes('/repository/files/dir?')) return status(404);
-      if (url === archiveUrl) return new Response('tgz-bytes');
+      if (url === archiveUrl) return new Response(tgz);
       return unexpected(url);
     });
-    routeSpawn(() => undefined, {
-      glabAvailable: false,
-      tar: fakeTar({
-        'p-main/dir/a.txt': 'A',
-        'p-main/dir/sub/b.txt': 'B',
-        'p-main/other.txt': 'O',
-      }),
-    });
+    routeSpawn(() => undefined, { glabAvailable: false });
     const result = await fetchGitLab('g/p', 'dir', 'main');
     expect(keys(result.files)).toEqual(['a.txt', 'sub/b.txt']);
     expect(result.files.get('a.txt')?.toString()).toBe('A');
@@ -359,18 +336,37 @@ describe('gitlab — directories', () => {
     };
   }
 
-  const archiveFailures: Array<[string, (dir: string) => SpawnOut]> = [
-    ['tar fails', () => ({ status: 2 })],
-    ['the archive has several roots', fakeTar({ 'r1/x': '1', 'r2/y': '2' })],
-    ['the directory is missing', fakeTar({ 'root/elsewhere/x': '1' })],
-    ['the directory is empty', fakeTar({ 'root/dir/sub/': '' })],
+  const archiveFailures: Array<[string, () => Promise<Buffer>]> = [
+    ['the archive is corrupt', () => Promise.resolve(Buffer.from('not a tgz'))],
+    [
+      'the archive cannot be extracted',
+      () =>
+        Promise.resolve(
+          zlib.gzipSync(
+            makeRawTar([
+              { path: 'root/dir/a.txt', content: '1' },
+              { path: 'root/dir/a.txt', content: '2' },
+            ]),
+          ),
+        ),
+    ],
+    [
+      'the archive has several roots',
+      () => makeTarGzLayout({ 'r1/x': '1', 'r2/y': '2' }),
+    ],
+    [
+      'the directory is missing',
+      () => makeTarGzLayout({ 'root/elsewhere/x': '1' }),
+    ],
+    ['the directory is empty', () => makeTarGzLayout({ 'root/dir/sub/': '' })],
   ];
 
   it.each(archiveFailures)(
     'falls back to the tree listing when %s',
-    async (_name, tar) => {
-      routeFetch(treeFallbackRoutes(() => new Response('tgz')));
-      routeSpawn(() => undefined, { glabAvailable: false, tar });
+    async (_name, archive) => {
+      const body = await archive();
+      routeFetch(treeFallbackRoutes(() => new Response(body)));
+      routeSpawn(() => undefined, { glabAvailable: false });
       const result = await fetchGitLab('g/p', 'dir/', 'main');
       expect(keys(result.files)).toEqual(['a.txt', 'sub/b.txt']);
     },
@@ -405,13 +401,58 @@ describe('gitlab — directories', () => {
     );
   });
 
+  it('keeps every file of the archive for the repository root', async () => {
+    const body = await makeTarGzLayout({
+      'root/a.txt': 'A',
+      'root/sub/b.txt': 'B',
+    });
+    routeFetch(treeFallbackRoutes(() => new Response(body)));
+    routeSpawn(() => undefined, { glabAvailable: false });
+    const result = await fetchGitLab('g/p', '/', 'main');
+    expect(keys(result.files)).toEqual(['a.txt', 'sub/b.txt']);
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'never follows a symlinked directory out of the archive',
+    async () => {
+      const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'avanti-out-'));
+      fs.writeFileSync(path.join(outside, 'secret.txt'), 'S');
+      try {
+        // A regular file next to the symlink keeps the archive result
+        // non-empty, so the tree fallback cannot make this test pass.
+        const body = await makeTarGzLayout(
+          { 'root/dir/own.txt': 'O' },
+          (dir) => {
+            fs.symlinkSync(outside, path.join(dir, 'root', 'dir', 'link'));
+          },
+        );
+        routeFetch(treeFallbackRoutes(() => new Response(body)));
+        routeSpawn(() => undefined, { glabAvailable: false });
+        const result = await fetchGitLab('g/p', 'dir/', 'main');
+        expect(keys(result.files)).toEqual(['own.txt']);
+      } finally {
+        fs.rmSync(outside, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it('rejects an archive entry that escapes the archive', async () => {
+    const body = zlib.gzipSync(
+      makeRawTar([{ path: '../evil.txt', content: 'E' }]),
+    );
+    routeFetch(treeFallbackRoutes(() => new Response(body)));
+    routeSpawn(() => undefined, { glabAvailable: false });
+    await expect(fetchGitLab('g/p', 'dir/', 'main')).rejects.toThrow(
+      'unsafe entry path',
+    );
+  });
+
   it('uses glab for the archive when the API returns 403', async () => {
+    const tgz = await makeTarGzLayout({ 'root/dir/a.txt': 'A' });
     routeFetch((url) =>
       url.includes('archive') ? status(403) : unexpected(url),
     );
-    routeSpawn(() => ({ stdout: 'tgz' }), {
-      tar: fakeTar({ 'root/dir/a.txt': 'A' }),
-    });
+    routeSpawn(() => ({ stdout: tgz }));
     const result = await fetchGitLab('g/p', 'dir/', 'main');
     expect(keys(result.files)).toEqual(['a.txt']);
   });
@@ -512,10 +553,9 @@ describe('gitlab — directories', () => {
   });
 
   it('via: [cli, api] uses the API archive when glab yields none', async () => {
-    routeFetch(() => new Response('tgz'));
-    routeSpawn(() => ({ status: 1 }), {
-      tar: fakeTar({ 'root/dir/a.txt': 'A' }),
-    });
+    const tgz = await makeTarGzLayout({ 'root/dir/a.txt': 'A' });
+    routeFetch(() => new Response(tgz));
+    routeSpawn(() => ({ status: 1 }));
     const result = await fetchGitLab('g/p', 'dir/', 'main', undefined, [
       'cli',
       'api',
@@ -552,12 +592,13 @@ describe('gitlab — directories', () => {
   });
 
   it('treats a non-fallback path probe status as a directory', async () => {
+    const tgz = await makeTarGzLayout({ 'root/dir/a.txt': 'A' });
     routeFetch((url) => {
       if (url.includes('/repository/files/dir?')) return status(400);
-      if (url.includes('archive')) return new Response('tgz');
+      if (url.includes('archive')) return new Response(tgz);
       return unexpected(url);
     });
-    routeSpawn(() => undefined, { tar: fakeTar({ 'root/dir/a.txt': 'A' }) });
+    routeSpawn(() => undefined);
     const result = await fetchGitLab('g/p', 'dir', 'main');
     expect(result.files.size).toBe(1);
   });
@@ -1669,21 +1710,15 @@ describe('gitlab — remaining edge cases', () => {
   it.skipIf(process.platform === 'win32')(
     'skips archive entries that are neither files nor directories',
     async () => {
+      const tgz = await makeTarGzLayout({ 'p-main/dir/a.txt': 'A' }, (dir) =>
+        fs.symlinkSync('a.txt', path.join(dir, 'p-main', 'dir', 'link.txt')),
+      );
       routeFetch((url) => {
         if (url.includes('/repository/files/dir?')) return status(404);
-        if (url.includes('archive')) return new Response('tgz-bytes');
+        if (url.includes('archive')) return new Response(tgz);
         return unexpected(url);
       });
-      routeSpawn(() => undefined, {
-        glabAvailable: false,
-        tar: (dir) => {
-          const sub = path.join(dir, 'p-main', 'dir');
-          fs.mkdirSync(sub, { recursive: true });
-          fs.writeFileSync(path.join(sub, 'a.txt'), 'A');
-          fs.symlinkSync('a.txt', path.join(sub, 'link.txt'));
-          return {};
-        },
-      });
+      routeSpawn(() => undefined, { glabAvailable: false });
       const result = await fetchGitLab('g/p', 'dir', 'main');
       expect(keys(result.files)).toEqual(['a.txt']);
     },

@@ -1,6 +1,7 @@
 /** Low-level filesystem helpers shared by the privileged worker op handlers. */
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+import * as path from 'path';
 
 // O_NOFOLLOW and O_NONBLOCK are POSIX-only; fall back to 0 (no-op) on platforms
 // where they are not defined (Windows). The worker is only invoked via sudo on
@@ -44,6 +45,40 @@ export function closeQuietly(fd: number | undefined): void {
   } catch {
     // best-effort close
   }
+}
+
+/**
+ * Refuses an existing target in a shared sticky directory such as /tmp when
+ * it has more than one hard link or is owned by an untrusted user. Another
+ * local user could otherwise hard-link a root-owned file there (for example
+ * /etc/sudoers) and have root write to it or chmod it. In a sticky directory
+ * only a file's owner can remove or replace it, so a single-link file owned
+ * by a trusted uid cannot be swapped after this check.
+ */
+export function assertNotSharedHardlink(
+  st: fs.Stats,
+  resolvedPath: string,
+  trustedUids: Set<number> | undefined,
+  label: string,
+): void {
+  // No platform check needed: Windows directories have no sticky bit, so the
+  // sharedSticky test below always returns there.
+  const untrusted = trustedUids !== undefined && !trustedUids.has(st.uid);
+  if (st.nlink <= 1 && !untrusted) return;
+  // statSync, not lstatSync: the ancestor checks accept a trusted symlink to a
+  // directory, and the mode that matters is that of the directory it leads to.
+  const dirMode = fs.statSync(path.dirname(resolvedPath)).mode;
+  const sharedSticky = (dirMode & 0o1000) !== 0 && (dirMode & 0o022) !== 0;
+  if (!sharedSticky) return;
+  if (st.nlink > 1) {
+    throw new Error(
+      `${label}: ${resolvedPath} has ${st.nlink} hard links in a shared sticky directory; refusing`,
+    );
+  }
+  // Reaching this point with a single link means the owner is untrusted.
+  throw new Error(
+    `${label}: ${resolvedPath} is owned by UID ${st.uid} in a shared sticky directory, not trusted; refusing`,
+  );
 }
 
 export function unlinkQuietly(filePath: string): void {

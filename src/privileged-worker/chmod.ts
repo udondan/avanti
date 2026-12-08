@@ -4,6 +4,7 @@ import * as path from 'path';
 import {
   O_NOFOLLOW,
   O_NONBLOCK,
+  assertNotSharedHardlink,
   closeQuietly,
   errnoCode,
   parseMode,
@@ -62,6 +63,7 @@ function openPathFd(
   op: ChmodOp,
   resolvedPath: string,
   cause: unknown,
+  trustedUids: Set<number> | undefined,
 ): number | undefined {
   const O_PATH_FLAG = (fs.constants as Record<string, number>).O_PATH ?? 0;
   if (O_PATH_FLAG === 0) return undefined;
@@ -82,6 +84,12 @@ function openPathFd(
   if (!pathSt.isFile()) {
     fs.closeSync(pathFd);
     throw notRegularFile(op, cause);
+  }
+  try {
+    assertNotSharedHardlink(pathSt, resolvedPath, trustedUids, 'chmod');
+  } catch (e) {
+    fs.closeSync(pathFd);
+    throw e;
   }
   return pathFd;
 }
@@ -115,8 +123,9 @@ function chmodWithoutFd(
   op: ChmodOp,
   resolvedPath: string,
   cause: unknown,
+  trustedUids: Set<number> | undefined,
 ): void {
-  const pathFd = openPathFd(op, resolvedPath, cause);
+  const pathFd = openPathFd(op, resolvedPath, cause, trustedUids);
   if (pathFd !== undefined && chmodViaProcFd(pathFd, op.mode)) return;
   // Narrow the TOCTOU window: verify it is still a regular file
   // immediately before the path-based chmod.
@@ -124,18 +133,28 @@ function chmodWithoutFd(
   if (!lst.isFile()) {
     throw notRegularFile(op, cause);
   }
+  assertNotSharedHardlink(lst, resolvedPath, trustedUids, 'chmod');
   fs.chmodSync(resolvedPath, parseMode(op.mode));
 }
 
-export function handleChmod(op: ChmodOp): DispatchResult {
+export function handleChmod(
+  op: ChmodOp,
+  trustedUids?: Set<number>,
+): DispatchResult {
   const resolvedPath = path.resolve(op.targetPath);
   let fd: number | undefined;
   try {
     const opened = openForChmod(resolvedPath);
     if ('denied' in opened) {
-      chmodWithoutFd(op, resolvedPath, opened.denied);
+      chmodWithoutFd(op, resolvedPath, opened.denied, trustedUids);
     } else {
       fd = opened.fd;
+      assertNotSharedHardlink(
+        fs.fstatSync(fd),
+        resolvedPath,
+        trustedUids,
+        'chmod',
+      );
       safeFchmodSync(fd, parseMode(op.mode));
       fs.closeSync(fd);
       fd = undefined;
