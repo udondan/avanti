@@ -208,6 +208,25 @@ describe('fetchS3 — directory prefix', () => {
     expect([...result.files.keys()]).toEqual(['b/c.txt']);
   });
 
+  it('rejects object keys that collide after normalisation', async () => {
+    mockSend.mockResolvedValueOnce({
+      Contents: [{ Key: 'prefix/config.json' }],
+      IsTruncated: true,
+      NextContinuationToken: 'next',
+    });
+    mockSend.mockResolvedValueOnce({ Body: fakeBody('a') });
+    mockSend.mockResolvedValueOnce({
+      Contents: [{ Key: 'prefix/a/../config.json' }],
+      NextContinuationToken: undefined,
+    });
+
+    await expect(fetchS3('s3://my-bucket/prefix/')).rejects.toThrow(
+      'S3 prefix contains duplicate path "config.json" (object key: "prefix/a/../config.json")',
+    );
+    // The colliding object is never downloaded.
+    expect(mockSend).toHaveBeenCalledTimes(3);
+  });
+
   it('throws when an object Body is missing', async () => {
     mockSend
       .mockResolvedValueOnce({

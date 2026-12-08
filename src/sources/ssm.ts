@@ -11,6 +11,30 @@ interface SsmResult {
   files: Map<string, Buffer>;
 }
 
+/**
+ * Adds a parameter below the path prefix to files, keyed by its name relative
+ * to the prefix. Rejects names that escape the prefix or collide with an
+ * earlier parameter after normalisation.
+ */
+function addParameter(
+  files: Map<string, Buffer>,
+  prefix: string,
+  paramName: string,
+  value: string,
+): void {
+  const relKey = safeRelativePath(
+    paramName.slice(prefix.length).replace(/^\/+/, ''),
+    'SSM path',
+  );
+  const fileKey = relKey ?? path.basename(paramName);
+  if (files.has(fileKey)) {
+    throw new Error(
+      `SSM path contains duplicate path "${fileKey}" (parameter: "${paramName}")`,
+    );
+  }
+  files.set(fileKey, Buffer.from(value, 'utf8'));
+}
+
 export async function fetchSsm(
   name: string,
   region?: string,
@@ -46,14 +70,7 @@ export async function fetchSsm(
 
       for (const param of response.Parameters ?? []) {
         if (!param.Name || param.Value === undefined) continue;
-        const relKey = safeRelativePath(
-          param.Name.slice(name.length).replace(/^\/+/, ''),
-          'SSM path',
-        );
-        files.set(
-          relKey ?? path.basename(param.Name),
-          Buffer.from(param.Value, 'utf8'),
-        );
+        addParameter(files, name, param.Name, param.Value);
       }
 
       nextToken = response.NextToken;

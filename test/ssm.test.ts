@@ -188,6 +188,20 @@ describe('fetchSsm — unsafe parameter names', () => {
       'SSM path contains unsafe entry path',
     );
   });
+
+  it('rejects parameter names that collide after normalisation', async () => {
+    mockSend.mockResolvedValueOnce({
+      Parameters: [
+        { Name: '/myapp/prod/config', Value: 'a' },
+        { Name: '/myapp/prod/x/../config', Value: 'b' },
+      ],
+      NextToken: undefined,
+    });
+
+    await expect(fetchSsm('/myapp/prod/')).rejects.toThrow(
+      'SSM path contains duplicate path "config"',
+    );
+  });
 });
 
 describe('fetchSsm — edge cases', () => {

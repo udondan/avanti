@@ -49,6 +49,36 @@ async function fetchS3Object(
   return { files: new Map([[filename, buf]]) };
 }
 
+/**
+ * Maps every object key of a listing page to its local path below the prefix
+ * before anything is downloaded, so an unsafe key or one that collides with
+ * an earlier key after normalisation fails the fetch up front. Folder
+ * markers and the prefix object itself are skipped.
+ */
+function mapObjectKeys(
+  contents: Array<{ Key?: string }>,
+  prefix: string,
+  seen: Set<string>,
+): Array<{ objKey: string; relKey: string }> {
+  const objects: Array<{ objKey: string; relKey: string }> = [];
+  for (const { Key: objKey } of contents) {
+    if (!objKey || objKey.endsWith('/')) continue;
+    const relKey = safeRelativePath(
+      objKey.slice(prefix.length).replace(/^\/+/, ''),
+      'S3 prefix',
+    );
+    if (relKey === null) continue;
+    if (seen.has(relKey)) {
+      throw new Error(
+        `S3 prefix contains duplicate path "${relKey}" (object key: "${objKey}")`,
+      );
+    }
+    seen.add(relKey);
+    objects.push({ objKey, relKey });
+  }
+  return objects;
+}
+
 async function fetchS3Prefix(
   client: S3Client,
   bucket: string,
@@ -57,6 +87,7 @@ async function fetchS3Prefix(
 ): Promise<S3Result> {
   if (isVerbose()) verbose(`s3 ListObjectsV2 ${redactUrl(uri)}`);
   const files = new Map<string, Buffer>();
+  const seen = new Set<string>();
   let continuationToken: string | undefined;
   let isTruncated: boolean;
 
@@ -69,19 +100,12 @@ async function fetchS3Prefix(
       }),
     );
 
-    const objectKeys = (response.Contents ?? [])
-      .map((obj) => obj.Key)
-      .filter((k): k is string => !!k && !k.endsWith('/'));
+    const objects = mapObjectKeys(response.Contents ?? [], key, seen);
 
     const BATCH = 50;
-    for (let i = 0; i < objectKeys.length; i += BATCH) {
+    for (let i = 0; i < objects.length; i += BATCH) {
       await Promise.all(
-        objectKeys.slice(i, i + BATCH).map(async (objKey) => {
-          const relKey = safeRelativePath(
-            objKey.slice(key.length).replace(/^\/+/, ''),
-            'S3 prefix',
-          );
-          if (relKey === null) return;
+        objects.slice(i, i + BATCH).map(async ({ objKey, relKey }) => {
           const objUri = `s3://${bucket}/${objKey}`;
           const bytes = await getObjectBytes(client, bucket, objKey, objUri);
           files.set(relKey, bytes);
