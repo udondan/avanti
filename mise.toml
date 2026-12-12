@@ -1,0 +1,75 @@
+[tools]
+# Runtime and package manager. The only place for these versions: the workflows
+# install them with jdx/mise-action.
+node = "lts"
+bun = "1.4.5"
+# Used by the actions job in test.yml.
+actionlint = "1.7.12"
+# The runner's own shellcheck is older and reports differently. actionlint runs it over every `run:` block.
+shellcheck = "0.12.0"
+zizmor = "1.33.1"
+
+[tasks.install]
+description = "Install dependencies"
+run = "bun install"
+
+[tasks.hooks]
+description = "Install the git hooks from .githooks as symlinks"
+# The hooks directory is shared by all worktrees; the links point to the main
+# checkout's copies of the scripts.
+run = """
+hooks="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
+mkdir -p "$hooks"
+for hook in .githooks/*; do
+  name="$(basename "$hook")"
+  ln -sf "../../.githooks/$name" "$hooks/$name"
+  echo "installed $hooks/$name"
+  # The relative link assumes the git directory is <checkout>/.git, which a
+  # separate git directory (git init --separate-git-dir) breaks.
+  if [ ! -x "$hooks/$name" ]; then
+    echo "warning: $hooks/$name does not resolve to an executable file; the hook will not run (a separate git directory, or the main checkout lacks .githooks/$name)" >&2
+  fi
+done
+# Git ignores the hooks directory when core.hooksPath is set. The hooks then
+# only run if the hooks in that path call the ones installed here.
+path="$(git config --get core.hooksPath || true)"
+if [ -n "$path" ]; then
+  echo "note: core.hooksPath is set to $path; the installed hooks run only if the hooks there call $hooks/<name>" >&2
+fi
+"""
+
+[tasks.build]
+description = "Compile TypeScript to dist/"
+run = "bun run build"
+
+[tasks.dev]
+description = "Run the CLI from source"
+run = "bun run dev"
+
+[tasks.test]
+description = "Run all tests"
+run = "bun run test"
+
+[tasks."test:coverage"]
+description = "Run all tests with coverage, including code that runs in child processes"
+run = "bun run test:coverage"
+
+[tasks."test:watch"]
+description = "Run tests in watch mode"
+run = "bun run test:watch"
+
+[tasks.typecheck]
+description = "Type-check without emitting files"
+run = "bun run typecheck"
+
+[tasks.lint]
+description = "Run ESLint"
+run = "bun run lint"
+
+[tasks.format]
+description = "Format all files with Prettier"
+run = "bun run format"
+
+[tasks."format:check"]
+description = "Check formatting without writing"
+run = "bun run format:check"

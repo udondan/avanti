@@ -1,0 +1,9 @@
+# Configuration for checkov, which qlty runs with `--directory .`.
+# Checkov scans git-ignored files too, so build and test output (c8's raw V8
+# dumps in coverage/ alone take hundreds of MB) must be skipped, or the run
+# runs into the 600 s timeout of qlty.
+skip-path:
+  - coverage
+  - node_modules
+  - dist
+  - test-run
