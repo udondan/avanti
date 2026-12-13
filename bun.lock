@@ -29,7 +29,7 @@
         "@types/ejs": "3.1.5",
         "@types/mustache": "4.2.6",
         "@types/node": "26.6.12",
-        "@types/nunjucks": "3.2.6",
+        "@types/nunjucks": "3.2.7",
         "@types/unzipper": "0.10.11",
         "@vitest/coverage-v8": "5.1.2",
         "c8": "12.0.0",
@@ -260,7 +260,7 @@
 
     "@types/node": ["@types/node@26.6.12", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg=="],
 
-    "@types/nunjucks": ["@types/nunjucks@3.2.6", "", {}, "sha512-pHiGtf83na1nCzliuAdq8GowYiXvH5l931xZ0YEHaLMNFgynpEqx+IPStlu7UaDkehfvl01e4x/9Tpwhy7Ue3w=="],
+    "@types/nunjucks": ["@types/nunjucks@3.2.7", "", {}, "sha512-bc52b1jgw38HJUzeaGhS84oPBjfW6m9IZoVT2EGzML7F+/Eh/FxVsAGgPEZZCIBUFx43ED4zS7qPVeNlG+8aBA=="],
 
     "@types/unzipper": ["@types/unzipper@0.10.11", "", { "dependencies": { "@types/node": "*" } }, "sha512-D25im2zjyMCcgL9ag6N46+wbtJBnXIr7SI4zHf9eJD2Dw2tEB5e+p5MYkrxKIVRscs5QV0EhtU9rgXSPx90oJg=="],
 
