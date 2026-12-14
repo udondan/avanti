@@ -10,16 +10,9 @@
 
 ### Dependencies
 
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1186.0 ([#688](https://github.com/udondan/avanti/issues/688)) ([e0af8dc](https://github.com/udondan/avanti/commit/e0af8dcef4948f97ac0907f6e8996165b2639204))
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1187.0 ([#695](https://github.com/udondan/avanti/issues/695)) ([5c66977](https://github.com/udondan/avanti/commit/5c669771bf0deb12efd2c3a96795b211102b9de6))
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1188.0 ([#699](https://github.com/udondan/avanti/issues/699)) ([b552f2a](https://github.com/udondan/avanti/commit/b552f2a90a9fa63ffe6e3aa6aecd6f4d3fa82ab0))
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1189.0 ([#704](https://github.com/udondan/avanti/issues/704)) ([7883bb2](https://github.com/udondan/avanti/commit/7883bb2db471b80e342090ed84180bbe2db7de65))
-* **deps:** update dependency js-yaml to v5.5.1 ([#683](https://github.com/udondan/avanti/issues/683)) ([55b9c96](https://github.com/udondan/avanti/commit/55b9c9627418fab94f212f375ebd71a129aac210))
-* **deps:** update dependency js-yaml to v5.6.0 ([#700](https://github.com/udondan/avanti/issues/700)) ([b452ce6](https://github.com/udondan/avanti/commit/b452ce67eea4587dc2ec117fa048aa4e89f9b196))
-* **deps:** update dependency tar to v8.1.4 ([#684](https://github.com/udondan/avanti/issues/684)) ([6082522](https://github.com/udondan/avanti/commit/6082522fe31a5b18f1be2809fedb097924056223))
-* **deps:** update dependency tar to v8.1.5 ([#686](https://github.com/udondan/avanti/issues/686)) ([a24cd77](https://github.com/udondan/avanti/commit/a24cd7792e2bb06ccccd20e529a515f24098c19d))
-* **deps:** update dependency tar to v8.1.6 ([#697](https://github.com/udondan/avanti/issues/697)) ([72f512d](https://github.com/udondan/avanti/commit/72f512d38e34fb1d7afbcc2a5da7107f5e87b319))
-* **deps:** update dependency tar to v8.1.7 ([#701](https://github.com/udondan/avanti/issues/701)) ([2d1edb1](https://github.com/udondan/avanti/commit/2d1edb1b65d363947f78a7866ec5aa9c0b2bae18))
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1189.0 ([#688](https://github.com/udondan/avanti/issues/688), [#695](https://github.com/udondan/avanti/issues/695), [#699](https://github.com/udondan/avanti/issues/699), [#704](https://github.com/udondan/avanti/issues/704)) ([7883bb2](https://github.com/udondan/avanti/commit/7883bb2db471b80e342090ed84180bbe2db7de65))
+* **deps:** update dependency js-yaml to v5.6.0 ([#683](https://github.com/udondan/avanti/issues/683), [#700](https://github.com/udondan/avanti/issues/700)) ([b452ce6](https://github.com/udondan/avanti/commit/b452ce67eea4587dc2ec117fa048aa4e89f9b196))
+* **deps:** update dependency tar to v8.1.7 ([#684](https://github.com/udondan/avanti/issues/684), [#686](https://github.com/udondan/avanti/issues/686), [#697](https://github.com/udondan/avanti/issues/697), [#701](https://github.com/udondan/avanti/issues/701)) ([2d1edb1](https://github.com/udondan/avanti/commit/2d1edb1b65d363947f78a7866ec5aa9c0b2bae18))
 
 ## [0.29.8](https://github.com/udondan/avanti/compare/v0.29.7...v0.29.8) (2026-12-08)
 
