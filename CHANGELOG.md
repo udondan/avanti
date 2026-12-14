@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.9](https://github.com/udondan/avanti/compare/v0.29.8...v0.29.9) (2026-12-14)
+
+
+### Bug Fixes
+
+* reject path traversal in remote S3/SSM keys and GitLab archives, and hard links in sticky dirs ([#680](https://github.com/udondan/avanti/issues/680)) ([e4c9e25](https://github.com/udondan/avanti/commit/e4c9e25403529579465ee367e2ee27983a5d20fb))
+
+
+### Dependencies
+
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1189.0 ([#688](https://github.com/udondan/avanti/issues/688), [#695](https://github.com/udondan/avanti/issues/695), [#699](https://github.com/udondan/avanti/issues/699), [#704](https://github.com/udondan/avanti/issues/704)) ([7883bb2](https://github.com/udondan/avanti/commit/7883bb2db471b80e342090ed84180bbe2db7de65))
+* **deps:** update dependency js-yaml to v5.6.0 ([#683](https://github.com/udondan/avanti/issues/683), [#700](https://github.com/udondan/avanti/issues/700)) ([b452ce6](https://github.com/udondan/avanti/commit/b452ce67eea4587dc2ec117fa048aa4e89f9b196))
+* **deps:** update dependency tar to v8.1.7 ([#684](https://github.com/udondan/avanti/issues/684), [#686](https://github.com/udondan/avanti/issues/686), [#697](https://github.com/udondan/avanti/issues/697), [#701](https://github.com/udondan/avanti/issues/701)) ([2d1edb1](https://github.com/udondan/avanti/commit/2d1edb1b65d363947f78a7866ec5aa9c0b2bae18))
+
 ## [0.29.8](https://github.com/udondan/avanti/compare/v0.29.7...v0.29.8) (2026-12-08)
 
 
