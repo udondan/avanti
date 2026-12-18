@@ -378,13 +378,7 @@ describe('applyTemplate', () => {
       [fixture('app.mustache'), 'mustache'],
       [fixture('app.eta'), 'eta'],
     ] as const) {
-      expect(
-        await applyTemplate(
-          tmpl,
-          engine as Parameters<typeof applyTemplate>[1],
-          vars,
-        ),
-      ).toBe(fixtureOutput);
+      expect(await applyTemplate(tmpl, engine, vars)).toBe(fixtureOutput);
     }
   });
 
@@ -400,13 +394,7 @@ describe('applyTemplate', () => {
       ['{{val}}', 'mustache'],
       ['<%= val %>', 'eta'],
     ] as const) {
-      expect(
-        await applyTemplate(
-          tmpl,
-          engine as Parameters<typeof applyTemplate>[1],
-          vars,
-        ),
-      ).toBe(expected);
+      expect(await applyTemplate(tmpl, engine, vars)).toBe(expected);
     }
   });
 
