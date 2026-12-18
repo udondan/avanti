@@ -211,7 +211,7 @@ export async function resolveVariableEntry(
   // to VariableValue is sound.
   return withScope(
     scope,
-    () => deepResolveVars(value as JsonValue, resolved) as VariableValue,
+    () => deepResolveVars(value, resolved) as VariableValue,
   );
 }
 
