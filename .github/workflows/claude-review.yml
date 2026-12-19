@@ -51,9 +51,6 @@ jobs:
 
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         if: steps.head.outputs.sha == github.event.pull_request.head.sha
-        env:
-          # Keep the OAuth token away from the commands that Claude runs.
-          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The action refuses pull requests of bots unless they are listed.
@@ -87,4 +84,9 @@ jobs:
             where N is the number of inline comments that were posted, plus the
             problems whose comment failed. Describe those in the summary.
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*),Bash(gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools
+            "mcp__github_inline_comment__create_inline_comment"
+            "Bash(gh pr comment ${{ github.event.pull_request.number }} --body:*)"
+            "Bash(gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/comments)"
+            "Bash(gh pr diff:*)"
+            "Bash(gh pr view:*)"
