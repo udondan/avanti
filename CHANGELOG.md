@@ -5,13 +5,10 @@
 
 ### Dependencies
 
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1194.0 ([#735](https://github.com/udondan/avanti/issues/735)) ([f0db5de](https://github.com/udondan/avanti/commit/f0db5dedf7b5600e2035e34b201b9b82e1b4034d))
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1195.0 ([#745](https://github.com/udondan/avanti/issues/745)) ([94329f2](https://github.com/udondan/avanti/commit/94329f24359804d05c76ca77d5af0d9d7804fd4f))
-* **deps:** update aws-sdk-js-v3 monorepo to v3.1196.0 ([#747](https://github.com/udondan/avanti/issues/747)) ([632f12e](https://github.com/udondan/avanti/commit/632f12e7b6c99790aae273397c083a24d28e5524))
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1196.0 ([#735](https://github.com/udondan/avanti/issues/735), [#745](https://github.com/udondan/avanti/issues/745), [#747](https://github.com/udondan/avanti/issues/747)) ([632f12e](https://github.com/udondan/avanti/commit/632f12e7b6c99790aae273397c083a24d28e5524))
 * **deps:** update dependency js-yaml to v5.6.1 ([#738](https://github.com/udondan/avanti/issues/738)) ([ebb7402](https://github.com/udondan/avanti/commit/ebb7402e7e3773e93b93b2c1d5c2e78b66fc3e76))
 * **deps:** update dependency liquidjs to v10.31.1 ([#740](https://github.com/udondan/avanti/issues/740)) ([ae19de3](https://github.com/udondan/avanti/commit/ae19de345aaeec5a62be3d713300d2c7d75f3113))
-* **deps:** update dependency tar to v8.1.10 ([#733](https://github.com/udondan/avanti/issues/733)) ([3e82f8f](https://github.com/udondan/avanti/commit/3e82f8f567e78163f5fa3331dad192ad091456ed))
-* **deps:** update dependency tar to v8.1.12 ([#741](https://github.com/udondan/avanti/issues/741)) ([7e74497](https://github.com/udondan/avanti/commit/7e74497b4520ecb5a8aff45a419b4d5e3fbf2be4))
+* **deps:** update dependency tar to v8.1.12 ([#733](https://github.com/udondan/avanti/issues/733), [#741](https://github.com/udondan/avanti/issues/741)) ([7e74497](https://github.com/udondan/avanti/commit/7e74497b4520ecb5a8aff45a419b4d5e3fbf2be4))
 
 ## [0.29.10](https://github.com/udondan/avanti/compare/v0.29.9...v0.29.10) (2026-12-21)
 
