@@ -347,8 +347,9 @@ describe('diff: $self', () => {
     writeConfig(`files:\n  $self:\n    src: ${remote}\n`);
     const r = await run();
     expect(r.exitCode).toBe(1);
-    // The config file is diffed once, against the merged $self content.
-    expect(r.stdout.match(/^Index: .*avanti\.yml$/gm)).toHaveLength(1);
+    // The config file is diffed once, against the merged $self content. The
+    // name is quoted when it has special characters (Windows backslashes).
+    expect(r.stdout.match(/^Index: .*avanti\.yml"?$/gm)).toHaveLength(1);
     expect(r.stdout).toContain('+      - raw: other');
   });
 
