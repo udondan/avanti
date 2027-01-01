@@ -5,9 +5,9 @@
     "": {
       "name": "@udondan/avanti",
       "dependencies": {
-        "@aws-sdk/client-s3": "3.1198.0",
-        "@aws-sdk/client-secrets-manager": "3.1198.0",
-        "@aws-sdk/client-ssm": "3.1198.0",
+        "@aws-sdk/client-s3": "3.1199.0",
+        "@aws-sdk/client-secrets-manager": "3.1199.0",
+        "@aws-sdk/client-ssm": "3.1199.0",
         "chalk": "6.0.1",
         "commander": "15.1.0",
         "comment-json": "5.0.0",
@@ -50,11 +50,11 @@
   "packages": {
     "@aws-sdk/checksums": ["@aws-sdk/checksums@3.1003.3", "", { "dependencies": { "@aws-sdk/core": "^3.982.5", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-Lt1SvTXWBIigHFytv6HVE8Q6wLOvzDvDESq2GpeSt2r9B9dfGUtdjzS5axVxUzwmp+wYPEimrLSLAdLQmZBEBg=="],
 
-    "@aws-sdk/client-s3": ["@aws-sdk/client-s3@3.1198.0", "", { "dependencies": { "@aws-sdk/checksums": "^3.1003.1", "@aws-sdk/core": "^3.982.3", "@aws-sdk/credential-provider-node": "^3.973.3", "@aws-sdk/middleware-sdk-s3": "^3.972.100", "@aws-sdk/signature-v4-multi-region": "^3.996.54", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/fetch-http-handler": "^5.8.1", "@smithy/node-http-handler": "^4.14.2", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-v2iMWqpRXBUw5JFGKW7FJ82Qel0imAe/5kFMbR/+/BCnWjQH9jl0Az1b7MGrB2Q57iPUhDFkKf4ljiywXa7R7A=="],
+    "@aws-sdk/client-s3": ["@aws-sdk/client-s3@3.1199.0", "", { "dependencies": { "@aws-sdk/checksums": "^3.1003.2", "@aws-sdk/core": "^3.982.4", "@aws-sdk/credential-provider-node": "^3.973.4", "@aws-sdk/middleware-sdk-s3": "^3.972.101", "@aws-sdk/signature-v4-multi-region": "^3.996.55", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/fetch-http-handler": "^5.8.1", "@smithy/node-http-handler": "^4.14.2", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-weXB8kmRiq7/vZ1PG1d4lhVpslp0ln+6AFI5UfdcykTxE9A821fZE6rmK9iqbchkniu+uen/EadMFtIWo9p5XA=="],
 
-    "@aws-sdk/client-secrets-manager": ["@aws-sdk/client-secrets-manager@3.1198.0", "", { "dependencies": { "@aws-sdk/core": "^3.982.3", "@aws-sdk/credential-provider-node": "^3.973.3", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/fetch-http-handler": "^5.8.1", "@smithy/node-http-handler": "^4.14.2", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-xgVa2pTYwADQIWLP1Q9to8cvRO2CpcLOEGoLcUqn9DAsE8+f+A0LpepucsTZ39x5sZWSuod/g/FZ4I5AIquHcA=="],
+    "@aws-sdk/client-secrets-manager": ["@aws-sdk/client-secrets-manager@3.1199.0", "", { "dependencies": { "@aws-sdk/core": "^3.982.4", "@aws-sdk/credential-provider-node": "^3.973.4", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/fetch-http-handler": "^5.8.1", "@smithy/node-http-handler": "^4.14.2", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-CAl7aJ+VSc52uZArJJwBcaquDxYyXMI704Ze4L1LbVE3JmYIfk/xbAwI7rxCp1HUEyNEXsFB+m1oCCfnRzgrkQ=="],
 
-    "@aws-sdk/client-ssm": ["@aws-sdk/client-ssm@3.1198.0", "", { "dependencies": { "@aws-sdk/core": "^3.982.3", "@aws-sdk/credential-provider-node": "^3.973.3", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/fetch-http-handler": "^5.8.1", "@smithy/node-http-handler": "^4.14.2", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-pqUP9qtoG+QJf1biG8JFq2n+b1QcS4qnuU8fEuQ36u/N3Lo6DjoeEjM4xEHfvRzKVwQtXtoZP8ZsvMkGSHUDJg=="],
+    "@aws-sdk/client-ssm": ["@aws-sdk/client-ssm@3.1199.0", "", { "dependencies": { "@aws-sdk/core": "^3.982.4", "@aws-sdk/credential-provider-node": "^3.973.4", "@aws-sdk/types": "^3.975.3", "@smithy/core": "^3.44.0", "@smithy/fetch-http-handler": "^5.8.1", "@smithy/node-http-handler": "^4.14.2", "@smithy/types": "^4.22.0", "tslib": "^2.6.2" } }, "sha512-8qF3nelWVnSlbX7nykkdzKezFmLgmTzHR/hdrFo4JLflxi1I9plv4Ht3u6NeXwCkSNYiT+7fO2Y8mXcbh0YqLA=="],
 
     "@aws-sdk/core": ["@aws-sdk/core@3.982.5", "", { "dependencies": { "@aws-sdk/types": "^3.975.3", "@aws-sdk/xml-builder": "^3.972.47", "@aws/lambda-invoke-store": "^0.3.0", "@smithy/core": "^3.44.0", "@smithy/signature-v4": "^5.8.0", "@smithy/types": "^4.22.0", "bowser": "^2.15.0", "tslib": "^2.6.2" } }, "sha512-bdY47DLUe5dwrB2t4sXedlzwMCfbPVVTWMjoXOyPHPMleIRJogJkpwIpMkFomtJDUcdqeLJqVQBx1W45hBB0Kg=="],
 
