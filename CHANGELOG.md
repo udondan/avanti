@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.29.12](https://github.com/udondan/avanti/compare/v0.29.11...v0.29.12) (2027-01-01)
+
+
+### Dependencies
+
+* **deps:** update aws-sdk-js-v3 monorepo to v3.1199.0 ([#770](https://github.com/udondan/avanti/issues/770), [#777](https://github.com/udondan/avanti/issues/777)) ([c4f02e2](https://github.com/udondan/avanti/commit/c4f02e2ae7a9ba95089ce33f3b4d8b0826bda61b))
+* **deps:** update dependency eta to v4.6.2 ([#759](https://github.com/udondan/avanti/issues/759)) ([52a0510](https://github.com/udondan/avanti/commit/52a05108953e2c4b80b92858e40d017fe95da7dd))
+* **deps:** update dependency js-yaml to v5.6.2 ([#769](https://github.com/udondan/avanti/issues/769)) ([a4a2d95](https://github.com/udondan/avanti/commit/a4a2d9519251f2d1f4f7471e5cd53bcaeaffaa57))
+* **deps:** update dependency liquidjs to v10.31.2 ([#766](https://github.com/udondan/avanti/issues/766)) ([9693137](https://github.com/udondan/avanti/commit/96931374f9a4f346efaec254641c94c4360ee228))
+* **deps:** update dependency nunjucks to v3.2.5 ([#764](https://github.com/udondan/avanti/issues/764)) ([ada4c57](https://github.com/udondan/avanti/commit/ada4c570e57f93e14d8954fcaae92a1570aae9ec))
+* **deps:** update dependency tar to v8.2.2 ([970b94b](https://github.com/udondan/avanti/commit/970b94b53a3718550a1d77cd42e0692ee97fad47))
+* **deps:** update dependency tar to v8.2.3 ([#760](https://github.com/udondan/avanti/issues/760), [#767](https://github.com/udondan/avanti/issues/767)) ([0f721be](https://github.com/udondan/avanti/commit/0f721bed1d024972db909ab8eb5e4a07f2e6f94d))
+
 ## [0.29.11](https://github.com/udondan/avanti/compare/v0.29.10...v0.29.11) (2026-12-28)
 
 
