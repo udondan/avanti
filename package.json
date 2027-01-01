@@ -86,6 +86,6 @@
   },
   "overrides": {
     "glob": "15.0.14",
-    "minimatch": "11.0.28"
+    "minimatch": "11.0.30"
   }
 }
